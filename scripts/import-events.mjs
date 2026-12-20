@@ -119,12 +119,12 @@ const events = rows.map((r) => {
   }
 })
 
-// Newest first; undated last; same day: higher sheet ID first (GEN-0095 before GEN-0094).
+// Newest first; undated last; same day: higher sheet ID first (11 Apr 2026: GEN-0095 before GEN-0093).
 const refNo = (e) => +(/\d+/.exec(e.ref ?? '')?.[0] ?? 0)
 events.sort((a, b) => (b.iso ?? '').localeCompare(a.iso ?? '') || refNo(b) - refNo(a))
 
 // External links that are not the event's own page get dropped: dead sites, and any URL two or more
-// events share (a generic listing page). URLs compare without scheme, "www." or a trailing slash.
+// events share (a generic listing page). URLs compare without scheme, "www.", a trailing slash or a #fragment.
 const sameUrl = (u) => {
   try {
     const x = new URL(u)
