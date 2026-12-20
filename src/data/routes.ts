@@ -1,10 +1,12 @@
-import { DELHI, daysToDelhi, EVENT_TOTALS } from './site'
+import { CITIES_LABEL, CONTACT, DELHI, daysToDelhi, EVENT_HOURS, EVENT_TOTALS, GALLERY, HEADLINE, TEAM, clockStamp, wallTime } from './site'
 import guide from './guide.json'
 
 export type RouteMeta = {
   title: string
   description: string
-  /** Position on the site-wide 36-hour clock (the whole site is one hackathon weekend). */
+  /** Hour on the story clock (0..EVENT_HOURS) that stamp and line are computed from. Absent off the clock. */
+  hour?: number
+  /** Position on the story clock, EVENT_HOURS long (the whole site is one hackathon weekend), e.g. 'T+06:00'. */
   stamp: string
   label: string
   /** One line of narration the transition curtain speaks. */
@@ -15,91 +17,110 @@ export type RouteMeta = {
   image?: string
 }
 
-// Count down only once the dates are confirmed; until then the stamp names the month.
-const delhiStamp = () => (DELHI.datesConfirmed ? `T−${String(daysToDelhi()).padStart(2, '0')}D` : 'JAN ’27')
+/** A route's stamp on the story clock. Throws if the hour is off the clock, so the build fails. */
+function stampAt(hour: number) {
+  if (!(hour >= 0 && hour <= EVENT_HOURS)) throw new Error(`src/data/routes.ts: hour ${hour} is off the ${EVENT_HOURS}-hour clock`)
+  return { hour, stamp: clockStamp(hour) }
+}
+/** Stamp plus a curtain line that opens with the wall time: at(6, 'Every room so far.') → 'Sat 15:00. Every room so far.' */
+const at = (hour: number, words: string) => ({ ...stampAt(hour), line: `${wallTime(hour)}. ${words}` })
+
+/** DELHI.when mid-sentence: a leading 'Late' or 'Mid' goes lower-case; a month name keeps its capital. */
+const delhiWhen = /^(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)/.test(DELHI.when) ? DELHI.when : DELHI.when.replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase())
+/** The same without its bracketed note: 'late January 2027'. */
+const delhiWhenBare = delhiWhen.replace(/\s*\([^)]*\)$/, '')
+const NUMBER_WORDS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten']
+/** 6 → 'six tracks' */
+const trackCount = (n: number) => `${NUMBER_WORDS[n] ?? n} track${n === 1 ? '' : 's'}`
+
+// Count down only once the dates are confirmed; until then the stamp names the month (DELHI.stamp).
+const delhiStamp = () => {
+  const days = DELHI.datesConfirmed ? daysToDelhi() : null
+  return days === null ? DELHI.stamp : `T−${String(days).padStart(2, '0')}D`
+}
 
 export const ROUTES: Record<string, RouteMeta> = {
   '/': {
     title: 'Genesis Hacks: hackathon partnerships in India',
-    description: "Genesis connects companies with India's student hackathon and builder community. 20,000+ participants, 80,000+ registrations and 100+ events. Next up: Hackers Occupied Delhi, January 2027.",
-    stamp: 'T+00:00', label: 'Hour zero', line: 'Sat 09:00. Doors open.',
+    description: `Genesis connects companies with India's student hackathon and builder community: ${EVENT_TOTALS.events} events across ${CITIES_LABEL} and ${HEADLINE.participantsLabel} participants. Next up: ${DELHI.name}, ${delhiWhenBare}.`,
+    ...at(0, 'Doors open.'), label: 'Hour zero',
   },
   '/about': {
     title: 'About Genesis Hacks',
     description: "Genesis connects companies with India's student hackathon and builder community and runs its own series, Hackers Occupied.",
-    stamp: 'T+01:00', label: 'About', line: "Sat 10:00. Who's running this?",
+    ...at(1, "Who's running this?"), label: 'About',
   },
   '/values': {
     title: 'How we run events | Genesis Hacks',
     description: 'The principles Genesis follows when it runs or partners on a hackathon.',
-    stamp: 'T+02:00', label: 'House rules', line: 'Sat 11:00. Rules, read aloud.',
+    ...at(2, 'Rules, read aloud.'), label: 'House rules',
   },
   '/team': {
     title: 'Team | Genesis Hacks',
     description: 'The people who run Genesis Hacks.',
-    stamp: 'T+03:00', label: 'Team', line: 'Sat 12:00. Meet the crew.',
+    ...at(3, 'Meet the crew.'), label: 'Team',
   },
   '/events': {
     title: 'Events archive | Genesis Hacks',
     description: 'Every hackathon, meetup and bootcamp Genesis has run or partnered on across India, with the role Genesis played at each.',
-    stamp: 'T+06:00', label: 'Archive', line: 'Sat 15:00. Every room so far.',
+    ...at(6, 'Every room so far.'), label: 'Archive',
   },
   '/events/hackers-occupied-pune': {
     title: 'Hackers Occupied Pune 2026 recap | Genesis Hacks',
     description: 'Hackers Occupied Pune took place on 22–23 August 2026 at VIT Pune. Schedule, photos and participant certificates.',
-    stamp: 'T+12:00', label: 'Pune', line: 'Sat 21:00. The lab floor, VIT Pune.',
+    ...at(12, 'The lab floor, VIT Pune.'), label: 'Pune',
   },
   '/gallery': {
     title: 'Photos from Hackers Occupied Pune | Genesis Hacks',
     description: 'Photos from Hackers Occupied Pune, 22–23 August 2026 at VIT Pune.',
-    stamp: 'T+18:00', label: 'Gallery', line: "Sun 03:00. Someone's taking photos.",
+    ...at(18, "Someone's taking photos."), label: 'Gallery',
   },
   '/partner': {
     title: 'Sponsor a hackathon in India | Genesis Hacks',
     description: 'Sponsor Hackers Occupied Delhi or independent student hackathons across India. Tell us your goal, budget and timeline and we shortlist events that fit.',
-    stamp: 'T+24:00', label: 'Partner', line: 'Sun 09:00. The sponsors walk in.',
+    ...at(22, 'The sponsors walk in.'), label: 'Partner',
   },
   '/collaborate': {
     title: 'Co-host, judge or mentor | Genesis Hacks',
     description: 'Co-host a hackathon with Genesis, run a track, list your event, or judge and mentor at one.',
-    stamp: 'T+26:00', label: 'Collaborate', line: 'Sun 11:00. Pull up a chair.',
+    ...at(19, 'Pull up a chair.'), label: 'Collaborate',
   },
   '/careers': {
     title: 'Join the crew | Genesis Hacks',
     description: 'Help Genesis run hackathons across India. Tell us what you want to work on.',
-    stamp: 'T+28:00', label: 'Join the crew', line: 'Sun 13:00. We need more hands.',
+    ...at(20, 'We need more hands.'), label: 'Join the crew',
   },
   '/contact': {
     title: 'Contact | Genesis Hacks',
-    description: 'Sponsors and partners: email partner@genesishacks.com or call +91 70433 88006. Students and campus communities: use the form.',
-    stamp: 'T+30:00', label: 'Contact', line: 'Sun 15:00. Say hello.',
+    description: `Sponsors and partners: email ${CONTACT.email} or call ${CONTACT.phone}. Students and campus communities: use the form.`,
+    ...at(21, 'Say hello.'), label: 'Contact',
   },
   '/guide': {
     title: 'How to run a hackathon: a practical guide | Genesis Hacks',
     description: 'A practical guide to planning, funding and running a student hackathon in India.',
-    stamp: 'T+32:00', label: 'Organiser guide', line: 'Sun 17:00. Write it down for the next team.',
+    ...at(23, 'Write it down for the next team.'), label: 'Organiser guide',
   },
   '/certificates/hackers-occupied-pune': {
     title: 'Hackers Occupied Pune certificates | Genesis Hacks',
     description: 'Participants of Hackers Occupied Pune 2026 can download their certificate with their registered email and phone.',
-    stamp: 'T+35:00', label: 'Certificates', line: 'Sun 20:00. Proof you were there.',
+    ...at(24, 'Proof you were there.'), label: 'Certificates',
     noindex: true,
   },
   '/privacy': {
     title: 'Privacy policy | Genesis Hacks',
     description: "How Genesis Hacks collects, uses and protects personal data under India's Digital Personal Data Protection Act, 2023.",
-    stamp: 'T+34:00', label: 'Privacy', line: 'The small print, in plain words.',
+    ...stampAt(23.5), label: 'Privacy', line: 'The small print, in plain words.',
   },
   '/terms': {
     title: 'Terms of service | Genesis Hacks',
     description: 'The terms that apply when you use genesishacks.com.',
-    stamp: 'T+34:00', label: 'Terms', line: 'The small print, in plain words.',
+    ...stampAt(23.5), label: 'Terms', line: 'The small print, in plain words.',
   },
 }
 
 const DELHI_META = (): RouteMeta => ({
-  title: 'Hackers Occupied Delhi 2027 | Genesis Hacks',
-  description: 'Hackers Occupied Delhi: 100 teams, six tracks (AI, Web3, FinTech, Agro, Healthcare, Cybersecurity), Delhi NCR, mid-January 2027 (tentative). Sponsor or register interest.',
+  title: `${DELHI.name} ${DELHI.edition} | Genesis Hacks`,
+  description: `${DELHI.name}: ${DELHI.teams} teams, ${trackCount(DELHI.tracks.length)} (${DELHI.tracks.join(', ')}), ${DELHI.format}, ${DELHI.where}, ${delhiWhen}. Sponsor or register interest.`,
   stamp: delhiStamp(), label: "Delhi '27", line: 'The clock resets in Delhi.',
 })
 
@@ -170,7 +191,7 @@ export const NAV = {
       links: [
         { to: '/events', label: 'Archive', note: `${EVENT_TOTALS.events} events listed` },
         { to: '/events/hackers-occupied-delhi', label: "Delhi '27", note: 'Upcoming' },
-        { to: '/gallery', label: 'Gallery', note: '16 photos' },
+        { to: '/gallery', label: 'Gallery', note: `${GALLERY.length} photos` },
       ],
     },
     {
@@ -187,7 +208,7 @@ export const NAV = {
       links: [
         { to: '/about', label: 'About', note: 'What we do' },
         { to: '/values', label: 'How we run events', note: 'Six rules' },
-        { to: '/team', label: 'Team', note: 'Four people' },
+        { to: '/team', label: 'Team', note: `${TEAM.length} people` },
         { to: '/guide', label: 'Organiser guide', note: `${GUIDE_PUBLISHED.length} full articles` },
       ],
     },

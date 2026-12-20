@@ -5,7 +5,7 @@ import { PageHero, Stat } from '../components/layout/PageHero'
 import { Kicker, NextUp, SectionHead, Tag } from '../components/ui/Bits'
 import { useFx } from '../lib/fx'
 import { gsap, Flip, ScrollTrigger, isFinePointer, isReduced } from '../lib/motion'
-import { DELHI, EVENTS, EVENT_CATEGORIES, EVENT_CITIES, EVENT_ROLES, EVENT_TOTALS, EVENT_YEARS, LATEST_EVENT, type EventRow } from '../data/site'
+import { DELHI, EVENTS, EVENT_CATEGORIES, EVENT_CITIES, EVENT_ROLES, EVENT_TOTALS, EVENT_YEARS, LATEST_PARTNER_EVENT, type EventRow } from '../data/site'
 
 type Filters = { role: string; category: string; year: string; city: string }
 const KEYS = ['role', 'category', 'year', 'city'] as const
@@ -161,7 +161,7 @@ export default function Events() {
                 <p className="mono">Organiser · See the event →</p>
               </Link>
               {(() => {
-                const e = LATEST_EVENT
+                const e = LATEST_PARTNER_EVENT
                 const inner = (
                   <>
                     <div className="feat__top mono"><span>02 · {e.category} · {e.year}</span><Tag tone="solid">Latest</Tag></div>

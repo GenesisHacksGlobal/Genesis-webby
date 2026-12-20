@@ -185,8 +185,8 @@ export function Plates() {
                 <p className="plate__venue serif">{p.venue}</p>
                 <p className="plate__fact mono">{p.fact}</p>
               </div>
-              <span className="stamp mono" aria-label={`Genesis role: ${p.role}`}>
-                {p.role}
+              <span className="stamp mono" aria-label={`Genesis role: ${p.roleLabel}`}>
+                {p.roleLabel}
               </span>
             </div>
           </article>

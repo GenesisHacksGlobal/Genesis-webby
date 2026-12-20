@@ -69,7 +69,7 @@ export function ProofRows() {
             <span className="faint">{p.fact}</span>
           </p>
           <span className="row__tag">
-            <Tag tone={p.role === 'Organised' ? 'accent' : 'line'}>{p.role === 'Organised' ? 'Organised by Genesis' : p.role}</Tag>
+            <Tag tone={p.role === 'Organised' ? 'accent' : 'line'}>{p.roleLabel}</Tag>
           </span>
         </div>
       ))}

@@ -8,18 +8,26 @@
   },
   "CONTACT": {
     "email": "partner@genesishacks.com",
+    "emailHref": "mailto:partner@genesishacks.com",
     "phone": "+91 70433 88006",
     "phoneHref": "tel:+917043388006",
-    "replyTime": "within 2 business days"
+    "replyTime": "within 2 business days",
+    "conduct": "partner@genesishacks.com",
+    "privacy": "partner@genesishacks.com"
   },
   "DELHI": {
     "slug": "hackers-occupied-delhi",
     "path": "/events/hackers-occupied-delhi",
     "name": "Hackers Occupied Delhi",
     "edition": "2027",
-    "when": "Mid-January 2027 (tentative)",
-    "startDate": "2027-01-15",
+    "when": "Late January 2027 (tentative)",
+    "whenShort": "Late Jan 2027",
+    "month": "January 2027",
+    "stamp": "JAN ’27",
+    "startDate": null,
     "datesConfirmed": false,
+    "hours": 24,
+    "format": "24 hours",
     "where": "Delhi NCR",
     "venue": "Venue to be announced",
     "tracks": [
@@ -33,6 +41,13 @@
     "teams": 100,
     "teamSize": "3 to 5",
     "projectedRegistrations": "4,000+"
+  },
+  "HEADLINE": {
+    "asOf": "November 2026",
+    "participants": 21699,
+    "women": 7664,
+    "registrations": 80000,
+    "source": "Attendance totals from the team's event records (Nov 2026). registrations is a threshold the team has passed, counting sign-ups at events Genesis ran or partnered on."
   },
   "PARTNER_STEPS": [
     {
@@ -58,28 +73,17 @@
   ],
   "PROOF_EVENTS": [
     {
-      "name": "Hackaccino 4.0",
-      "venue": "Bennett University, Greater Noida",
-      "role": "Event Partner",
-      "fact": "1,500 participants, 36 hours offline"
+      "id": "hackaccino-4-0"
     },
     {
-      "name": "Innovate 4.0",
-      "venue": "IIT Delhi",
-      "role": "Event Partner",
-      "fact": "Hackathon at IIT Delhi"
+      "id": "devcation-delhi-2026-hack-n-solve",
+      "short": "Devcation Delhi 2026"
     },
     {
-      "name": "CodeClash 2.0",
-      "venue": "Google Office, Gurugram",
-      "role": "Event Partner",
-      "fact": "Hackathon hosted at Google's Gurugram office"
+      "id": "codeclash-2-0"
     },
     {
-      "name": "0xGenIgnite",
-      "venue": "NIT Goa",
-      "role": "Organised",
-      "fact": "Web3 hackathon run by Genesis, 11–12 October 2025"
+      "id": "0xgenignite"
     }
   ],
   "PUNE": {
@@ -133,14 +137,5 @@
       ]
     }
   ],
-  "STATS": {
-    "attendees": 21699,
-    "attendeesLabel": "21,699",
-    "events": 140,
-    "eventsLabel": "140+",
-    "women": 7664,
-    "men": 14035,
-    "womenShareLabel": "35%"
-  },
   "SITE_URL": "https://www.genesishacks.com"
 }
