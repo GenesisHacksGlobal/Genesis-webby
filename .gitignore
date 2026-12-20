@@ -4,3 +4,10 @@ dist
 .env
 .env.local
 *.log
+tsconfig.tsbuildinfo
+*.tsbuildinfo
+test-results/
+playwright-report/
+blob-report/
+/shots/
+.ssr/

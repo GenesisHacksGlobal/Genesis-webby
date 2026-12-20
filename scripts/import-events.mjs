@@ -127,6 +127,6 @@ const out = {
   years: uniq(events.map((e) => e.year)).sort().reverse(),
   totals: { events: events.length, own: events.filter((e) => e.own).length, hackathons: events.filter((e) => e.category === 'Hackathon').length },
 }
-writeFileSync(OUT, JSON.stringify(out))
+writeFileSync(OUT, JSON.stringify(out, null, 2) + "\n")
 const undated = events.filter((e) => !e.iso).map((e) => e.title)
 console.log(`events: ${events.length} · own: ${out.totals.own} · cities: ${out.cities.length} · years: ${out.years.join(', ')}${undated.length ? ` · undated: ${undated.join('; ')}` : ''}`)
