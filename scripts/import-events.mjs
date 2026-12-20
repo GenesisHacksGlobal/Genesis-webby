@@ -3,7 +3,7 @@
  * Run `npm run events` (also runs before every build) to regenerate src/data/events.json.
  * No dependencies: an .xlsx is a zip of XML, read here with node:zlib.
  */
-import { readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { inflateRawSync } from 'node:zlib'
 
 /** External sites that no longer respond (audit GEN-025, Nov 2026); their events keep no link. */
@@ -15,6 +15,13 @@ const NCR_AREAS = new Set(['New Delhi', 'Delhi', 'Gurugram', 'Noida', 'Greater N
 const XLSX = new URL('../data/Genesis_Event_Database.xlsx', import.meta.url)
 const OUT = new URL('../src/data/events.json', import.meta.url)
 const SHEET = 'Events'
+
+// The spreadsheet is an internal file. When it is not in the checkout (kept out of the site repo), the
+// build uses the committed events.json as it is.
+if (!existsSync(XLSX)) {
+  console.warn('events: data/Genesis_Event_Database.xlsx not found; keeping the committed src/data/events.json')
+  process.exit(0)
+}
 
 function unzip(buf) {
   const files = {}
@@ -123,8 +130,8 @@ const events = rows.map((r) => {
 const refNo = (e) => +(/\d+/.exec(e.ref ?? '')?.[0] ?? 0)
 events.sort((a, b) => (b.iso ?? '').localeCompare(a.iso ?? '') || refNo(b) - refNo(a))
 
-// External links that are not the event's own page get dropped: dead sites, and any URL two or more
-// events share (a generic listing page). URLs compare without scheme, "www.", a trailing slash or a #fragment.
+// External links that are not the event's own page get dropped: dead sites, search-result pages, and any
+// URL two or more events share (a generic listing page). URLs compare without scheme, "www.", a trailing slash or a #fragment.
 const sameUrl = (u) => {
   try {
     const x = new URL(u)
@@ -133,11 +140,26 @@ const sameUrl = (u) => {
     return u.trim()
   }
 }
+// Search-result pages are not an event's page either (two sheet rows link to LinkedIn searches).
+const isSearchPage = (u) => {
+  try {
+    const x = new URL(u)
+    return /(^|\.)linkedin\.com$/.test(x.hostname) && x.pathname.startsWith('/search/')
+  } catch {
+    return false
+  }
+}
 const byUrl = {}
 events.forEach((e) => e.link && (byUrl[sameUrl(e.link)] ||= []).push(e))
 const dropped = []
 for (const list of Object.values(byUrl)) {
-  const why = DEAD_LINKS.some((d) => list[0].link.includes(d)) ? 'dead' : list.length > 1 ? `shared by ${list.length} events` : null
+  const why = DEAD_LINKS.some((d) => list[0].link.includes(d))
+    ? 'dead'
+    : isSearchPage(list[0].link)
+      ? 'search results, not an event page'
+      : list.length > 1
+        ? `shared by ${list.length} events`
+        : null
   if (!why) continue
   dropped.push(`${list[0].link} (${why}: ${list.map((e) => e.ref).join(', ')})`)
   list.forEach((e) => (e.link = null))

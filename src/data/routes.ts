@@ -1,4 +1,4 @@
-import { CITIES_LABEL, CONTACT, DELHI, daysToDelhi, EVENT_HOURS, EVENT_TOTALS, GALLERY, HEADLINE, TEAM, clockStamp, wallTime } from './site'
+import { CITIES_LABEL, CONTACT, DELHI, daysToDelhi, EVENT_HOURS, EVENT_TOTALS, GALLERY, HEADLINE, PUNE, TEAM, clockStamp, wallTime } from './site'
 import guide from './guide.json'
 
 export type RouteMeta = {
@@ -67,12 +67,12 @@ export const ROUTES: Record<string, RouteMeta> = {
   },
   '/events/hackers-occupied-pune': {
     title: 'Hackers Occupied Pune 2026 recap | Genesis Hacks',
-    description: 'Hackers Occupied Pune took place on 22–23 August 2026 at VIT Pune. Schedule, photos and participant certificates.',
-    ...at(12, 'The lab floor, VIT Pune.'), label: 'Pune',
+    description: `${PUNE.name} took place on ${PUNE.when} at ${PUNE.shortWhere}. Schedule, photos and participant certificates.`,
+    ...at(12, `The lab floor, ${PUNE.shortWhere}.`), label: 'Pune',
   },
   '/gallery': {
     title: 'Photos from Hackers Occupied Pune | Genesis Hacks',
-    description: 'Photos from Hackers Occupied Pune, 22–23 August 2026 at VIT Pune.',
+    description: `Photos from ${PUNE.name}, ${PUNE.when} at ${PUNE.shortWhere}.`,
     ...at(18, "Someone's taking photos."), label: 'Gallery',
   },
   '/partner': {

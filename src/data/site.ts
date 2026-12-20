@@ -21,6 +21,7 @@ export type DelhiEvent = {
   datesConfirmed: boolean
   /** Length of the event; also the length of the story clock (EVENT_HOURS). */
   hours: number
+  /** Computed from hours: '24 hours'. */
   format: string
   where: string
   venue: string
@@ -32,8 +33,29 @@ export type DelhiEvent = {
 
 export const BRAND = site.BRAND
 export const CONTACT = site.CONTACT
-export const DELHI: DelhiEvent = site.DELHI
-export const PUNE = site.PUNE
+export const DELHI: DelhiEvent = { ...site.DELHI, format: `${site.DELHI.hours} hours` }
+
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+/** Two ISO timestamps → '22–23 August 2026', read from the dates as written (IST), so it is the same everywhere. */
+function dateRange(startIso: string, endIso: string): string {
+  const part = (iso: string) => {
+    const [y, m, d] = iso.slice(0, 10).split('-').map(Number)
+    return { y, m: MONTHS[m - 1], d }
+  }
+  const a = part(startIso)
+  const b = part(endIso)
+  if (a.y !== b.y) return `${a.d} ${a.m} ${a.y} – ${b.d} ${b.m} ${b.y}`
+  if (a.m !== b.m) return `${a.d} ${a.m} – ${b.d} ${b.m} ${b.y}`
+  return a.d === b.d ? `${a.d} ${a.m} ${a.y}` : `${a.d}–${b.d} ${a.m} ${a.y}`
+}
+
+/** Hackers Occupied Pune: links from site.json; dates and venue from pune.json (the recap's own data). */
+export const PUNE = {
+  ...site.PUNE,
+  when: dateRange(pune.details.startDate, pune.details.endDate),
+  where: pune.details.location,
+  shortWhere: pune.details.venueShort,
+}
 export const SOCIALS = site.SOCIALS
 export const PARTNER_STEPS = site.PARTNER_STEPS
 export const SPONSOR_OUTCOMES = site.SPONSOR_OUTCOMES
@@ -52,8 +74,10 @@ export const METROS: string[] = eventsData.metros
 export const CITY_COUNT = EVENT_TOTALS.metros
 export const CITIES_LABEL = `Delhi NCR and ${EVENT_TOTALS.otherCities} other cities`
 
+/** Floors n to a multiple of step: floorTo(21699, 10_000) = 20000. */
+export const floorTo = (n: number, step: number) => Math.floor(n / step) * step
 /** Floors n to a multiple of step and adds '+', in en-IN digits: atLeast(21699, 10_000) = '20,000+'. */
-export const atLeast = (n: number, step: number) => `${(Math.floor(n / step) * step).toLocaleString('en-IN')}+`
+export const atLeast = (n: number, step: number) => `${floorTo(n, step).toLocaleString('en-IN')}+`
 
 /**
  * Headline figures. participants and women: attendance totals from the team's event records
@@ -66,10 +90,14 @@ export const HEADLINE = {
   asOf: H.asOf,
   participants: H.participants,
   participantsLabel: atLeast(H.participants, 10_000),
+  /** The number participantsLabel shows, for count-up animations that must end on the label. */
+  participantsFloor: floorTo(H.participants, 10_000),
   women: H.women,
   womenShareLabel: `${Math.round((H.women / H.participants) * 100)}%`,
   registrations: H.registrations,
   registrationsLabel: atLeast(H.registrations, 10_000),
+  /** The number registrationsLabel shows, for count-up animations that must end on the label. */
+  registrationsFloor: floorTo(H.registrations, 10_000),
   registrationsNote: 'Registrations at events we ran or partnered on',
   events: EVENT_TOTALS.events,
   eventsLabel: String(EVENT_TOTALS.events),
@@ -163,14 +191,16 @@ export const photo = (file: string) => GALLERY.find((p) => p.file === file) as P
 /** A photo's date without the event name, for pages that should not lead with Pune. */
 export const shotDate = (p: Photo) => p.meta.replace(/^Pune\s*·\s*/, '')
 
-export const DELHI_TRACKS = [
-  { name: 'AI', line: 'Models, agents and tools that do real work.' },
-  { name: 'Web3', line: 'Chains, wallets and on-chain apps people can use.' },
-  { name: 'FinTech', line: 'Payments, credit and money tools built for India.' },
-  { name: 'Agro', line: 'Tech for farms, supply chains and food.' },
-  { name: 'Healthcare', line: 'Care, diagnostics and access to health services.' },
-  { name: 'Cybersecurity', line: 'Defence, privacy and security tooling.' },
-]
+/** One line per Delhi track. The track list itself is DELHI.tracks (site.json); a track without a line fails the build. */
+const TRACK_LINES: Record<string, string> = {
+  AI: 'Models, agents and tools that do real work.',
+  Web3: 'Chains, wallets and on-chain apps people can use.',
+  FinTech: 'Payments, credit and money tools built for India.',
+  Agro: 'Tech for farms, supply chains and food.',
+  Healthcare: 'Care, diagnostics and access to health services.',
+  Cybersecurity: 'Defence, privacy and security tooling.',
+}
+export const DELHI_TRACKS = DELHI.tracks.map((name) => ({ name, line: must(TRACK_LINES[name], `DELHI_TRACKS: no line for the track "${name}"`) }))
 
 /**
  * The story clock: the home page and the page-transition curtain narrate one hackathon weekend.

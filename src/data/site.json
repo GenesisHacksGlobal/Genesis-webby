@@ -27,7 +27,6 @@
     "startDate": null,
     "datesConfirmed": false,
     "hours": 24,
-    "format": "24 hours",
     "where": "Delhi NCR",
     "venue": "Venue to be announced",
     "tracks": [
@@ -90,9 +89,6 @@
     "slug": "hackers-occupied-pune",
     "path": "/events/hackers-occupied-pune",
     "name": "Hackers Occupied Pune",
-    "when": "22–23 August 2026",
-    "where": "Vishwakarma Institute of Technology (VIT), Pune",
-    "shortWhere": "VIT Pune",
     "certificatePath": "/certificates/hackers-occupied-pune"
   },
   "SOCIALS": [
