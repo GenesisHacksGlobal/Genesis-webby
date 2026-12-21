@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { gsap, isReduced } from '../../lib/motion'
 import { markCovered, markRevealed } from '../../lib/transition'
 import { lockScroll } from '../../lib/scroll'
@@ -26,7 +26,12 @@ const WORDS = ['Unorthodox.', 'Daring.', 'Fast.']
  * Any key or click skips it. Never plays under reduced motion.
  */
 export function Preloader() {
-  const [on, setOn] = useState(PLAY)
+  // Off on the server and on the first client render, so hydration matches the server HTML;
+  // the overlay mounts in a layout effect, before the hydrated page paints.
+  const [on, setOn] = useState(false)
+  useLayoutEffect(() => {
+    if (PLAY) setOn(true)
+  }, [])
   const root = useRef<HTMLDivElement>(null)
   const num = useRef<HTMLSpanElement>(null)
   const word = useRef<HTMLSpanElement>(null)

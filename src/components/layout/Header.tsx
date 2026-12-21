@@ -61,7 +61,9 @@ function sampleUnderBar(y: number): { tone: Tone; bg: string } | null {
  * page has scrolled past the bar.
  */
 export function Header() {
-  const [tone, setTone] = useState<Tone>(() => themeTone(document.querySelector<HTMLElement>('main[data-theme]')?.dataset.theme))
+  // Not read from the DOM while rendering: there is no document on the server, and the first client
+  // render must match the server HTML. The layout effect below samples the real tone before paint.
+  const [tone, setTone] = useState<Tone>('light')
   const [backing, setBacking] = useState('')
   const [hidden, setHidden] = useState(false)
   const [scrolled, setScrolled] = useState(false)
