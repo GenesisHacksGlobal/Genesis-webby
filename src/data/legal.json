@@ -446,14 +446,14 @@
             "items": [
               [
                 "The forms on this site are meant for adults. The forms that students fill in ask you to tick “I am 18 or older” before you can send them, and we keep that answer with your message."
-            ],
-            [
-              "If you are under 18, please ask a parent or guardian to contact us for you at",
-              {
-                "text": "{email}",
-                "href": "mailto:{email}"
-              },
-              "."
+              ],
+              [
+                "If you are under 18, please ask a parent or guardian to contact us for you at",
+                {
+                  "text": "{email}",
+                  "href": "mailto:{email}"
+                },
+                "."
               ],
               [
                 "Registration for student events such as Hackers Occupied needs verifiable consent from a parent or guardian for any participant under 18."

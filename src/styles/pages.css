@@ -31,7 +31,7 @@
 .rule-card { min-height: min(62vh, 480px); align-content: space-between; }
 .rule-card__title { grid-column: 1 / span 9; font-size: var(--step-5); }
 .rule-card__line { grid-column: 7 / -1; align-self: end; font-size: var(--step-2); line-height: 1.25; letter-spacing: -0.02em; }
-@media (max-width: 800px) { .rule-card { position: static; min-height: 0; gap: 2.5rem; } .rule-card__title, .rule-card__line { grid-column: 1 / -1; } }
+@media (max-width: 800px) { .rule-card { position: static; min-height: 0; row-gap: 2.5rem; } .rule-card__title, .rule-card__line { grid-column: 1 / -1; } }
 
 /* partner + forms */
 .spec { display: grid; grid-template-columns: 1fr 1fr; gap: 3rem var(--col-gap); align-items: end; }

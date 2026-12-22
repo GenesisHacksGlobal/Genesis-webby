@@ -56,7 +56,7 @@ export default function About() {
                   <span className="mono faint">
                     {two(i + 1)} · {d.who}
                   </span>
-                  <h3 className="tri__title display">{d.title}</h3>
+                  <h2 className="tri__title display">{d.title}</h2>
                   <p>{d.line}</p>
                   <span className="tri__cta mono">{d.cta} →</span>
                 </Link>
