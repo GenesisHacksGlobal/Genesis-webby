@@ -128,10 +128,12 @@
 .cd__v { font-size: var(--step-5); line-height: 0.85; font-feature-settings: 'tnum'; color: var(--amber); font-stretch: 75%; }
 .cd__note { justify-self: end; max-width: 30ch; text-transform: none; letter-spacing: 0; color: var(--fg-2); display: flex; flex-direction: column; align-items: flex-start; gap: 0.5rem; }
 .delhi-band { overflow: clip; padding-block: 1rem; }
-.delhi-word { font-size: 27vw; line-height: 0.8; white-space: nowrap; text-align: center; text-transform: uppercase; color: transparent; -webkit-text-stroke: 1.5px var(--violet); letter-spacing: -0.04em; }
+/* Fill over stroke, in the band's own colour: it hides the inner half of the line and the joins where the font's shapes overlap, so each letter reads as one outline. */
+.delhi-word { font-size: 27vw; line-height: 0.8; white-space: nowrap; text-align: center; text-transform: uppercase; color: var(--bg); -webkit-text-stroke: 3px var(--violet); paint-order: stroke fill; letter-spacing: -0.04em; }
 .facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--col-gap); }
 .fact { display: flex; flex-direction: column; gap: 0.6rem; padding-top: 1rem; border-top: 1px solid var(--line-strong); }
 .fact .display { font-size: var(--step-5); line-height: 0.85; font-feature-settings: 'tnum'; }
+@media (min-width: 1024px) { .fact .tag { margin-block: -0.4rem; } } /* a tag beside a label must not push its figure below the others */
 .facts--4 { margin-bottom: var(--space-6); }
 .tracks { border-top: 1px solid var(--line-strong); }
 .track { position: relative; display: grid; grid-template-columns: 8rem 1fr 1fr; gap: 1rem var(--col-gap); align-items: baseline; padding: 1.25rem 0.5rem; border-bottom: 1px solid var(--line); overflow: hidden; transition: padding 700ms var(--ease-out), color 300ms; }
@@ -468,6 +470,8 @@
 .dh__credit a { text-decoration: underline; text-underline-offset: 2px; }
 .dh__credit a:hover { color: var(--dh-paper); }
 @media (max-width: 760px) {
+  .dh__tbc { line-height: 1.35; }
+  .dh__dots { margin-top: 0.8rem; }
   .dh__stage { height: clamp(300px, 52vh, 460px); margin-top: 3.6rem; --w: 17.6%; --g: 3%; }
   .dh__img { left: calc(var(--i) * -20.6cqw); }
   .dh__foot { grid-template-columns: 1fr; }
@@ -538,4 +542,5 @@
 /* The band under the hero: the city name outlined in terracotta on the same grainy brick. */
 .page-delhi .delhi-band { background: #2f1a12; }
 .page-delhi .delhi-word { -webkit-text-stroke-color: rgba(232, 119, 74, 0.85); }
+.page-delhi a[href^='tel:'] { white-space: nowrap; }
 .page-delhi .dh { background: radial-gradient(120% 90% at 50% 38%, #4c2b1e 0%, #331d14 62%, #2f1a12 100%); }
