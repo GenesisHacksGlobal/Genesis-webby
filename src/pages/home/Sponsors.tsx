@@ -6,8 +6,7 @@ import { EVENT_YEARS, LINEUP, LINEUP_TOTAL } from '../../data/site'
  * the site until each brand approves its mark in writing. The unapproved logo files are kept in
  * design/logos-pending-approval/, outside public/, so they are not deployed.
  */
-const HEADLINERS = LINEUP.find((t) => t.id === 'headliners') ?? noHeadliners()
-const NAMES = HEADLINERS.names
+const NAMES = (LINEUP.find((t) => t.id === 'headliners') ?? noHeadliners()).names
 /** Throws at module load, so a renamed tier fails the build instead of shipping an empty strip. */
 function noHeadliners(): never {
   throw new Error("src/pages/home/Sponsors.tsx: LINEUP has no 'headliners' tier")
@@ -34,10 +33,10 @@ export function Sponsors() {
     <section className="spons theme-ink" data-theme="ink" aria-labelledby="spons-title">
       <div className="spons__head wrap">
         <h2 id="spons-title" className="spons__title mono">
-          In the room with
+          From the lineup
         </h2>
         <p className="spons__note mono">
-          {HEADLINERS.label} names from our lineup of {LINEUP_TOTAL} · events {SPAN}
+          {NAMES.length} of the {LINEUP_TOTAL} names in our lineup · Events {SPAN}
         </p>
       </div>
       <div className="spons__window">
