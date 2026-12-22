@@ -5,15 +5,17 @@ import { Floorplan } from '../../components/ui/Floorplan'
 import { InkPhoto } from '../../components/ui/InkPhoto'
 import { LiveCount } from '../../components/ui/LiveCount'
 import {
-  CALL_SHEET, CITIES_LABEL, CITY_COUNT, CONTACT, DELHI, EVENTS, EVENT_HOURS, EVENT_TOTALS, HEADLINE, LINEUP, LINEUP_TOTAL, METROS, PROOF_EVENTS,
-  PUNE, PUNE_DETAILS, PUNE_EVENT, PUNE_SCHEDULE, SOCIALS, SPONSOR_OUTCOMES, TEAM, clockLabel, daysToDelhi, photo, wallTime,
+  CALL_SHEET, CITIES_LABEL, CITY_COUNT, CONTACT, DELHI, EVENTS, EVENT_HOURS, EVENT_TOTALS, HEADLINE, LINEUP, LINEUP_TOTAL, METROS, PARTNER_STEPS,
+  PROOF_EVENTS, PUNE, PUNE_DETAILS, PUNE_EVENT, PUNE_SCHEDULE, SOCIALS, SPONSOR_OUTCOMES, TEAM, clockLabel, daysToDelhi, photo, shotDate, wallTime,
 } from '../../data/site'
 import { CHAPTER, NIGHT_HOUR, kicker, type Chapter } from './chapters'
+import './Back.css'
 
 /**
  * The second half of the home page is printed matter from the weekend, in the same ink, paper
  * and vermilion as the story above it: a ledger, architectural plates, a night edition of a
  * newspaper, a production call sheet, a festival-poster lineup of partners, an admission ticket and a roll of credits.
+ * Every figure, date and venue is read from src/data; every time comes from chapters.ts.
  */
 
 const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI']
@@ -83,9 +85,9 @@ function Masthead({ c, name = c.name }: { c: Chapter; name?: string }) {
 /* ---------------------------------------------------------------- 03 the tally */
 /** The tally figure: one hand-drawn mark for every ten builders (backFx.ts draws them), the women's share first, in red. */
 const MARKS = HEADLINE.participantsFloor / 10
-const WOMEN_PCT = Number.parseInt(HEADLINE.womenShareLabel, 10)
-if (!Number.isFinite(WOMEN_PCT)) fail(`HEADLINE.womenShareLabel "${HEADLINE.womenShareLabel}" is not a percentage`)
-const TALLY_LABEL = `${MARKS.toLocaleString('en-IN')} hand-drawn tally marks, one for every ten of our ${HEADLINE.participantsLabel} builders. The first ${HEADLINE.womenShareLabel} of the marks, for women, are drawn in red.`
+const TALLY_LABEL = `${MARKS.toLocaleString('en-IN')} hand-drawn tally marks, one for every ten builders: ${HEADLINE.participantsLabel} builders. The first ${HEADLINE.womenShareLabel} of the marks, for women, are drawn in red.`
+/** The rest of the headcount, rounded like womenShareLabel. */
+const MEN_SHARE_LABEL = `${Math.round((1 - HEADLINE.women / HEADLINE.participants) * 100)}%`
 
 export function Tally() {
   const ledger: Array<[string, string]> = [
@@ -126,7 +128,7 @@ export function Tally() {
             <span className="mono">Fig. 1</span>
             <span className="serif">Each mark is ten builders.</span>
             <span className="mono">
-              <i className="sw sw--spot" /> Women · {HEADLINE.womenShareLabel} <i className="sw" /> Men · {100 - WOMEN_PCT}%
+              <i className="sw sw--spot" /> Women · {HEADLINE.womenShareLabel} <i className="sw" /> Men · {MEN_SHARE_LABEL}
             </span>
           </figcaption>
         </figure>
@@ -236,19 +238,47 @@ export function Plates() {
 }
 
 /* --------------------------------------------------------- 05 the night edition */
+const NIGHT_PHOTO = photo('dsc09631')
+/** The edition's hour as the Pune schedule writes it: '03:00'. */
+const NIGHT_TIME = wallTime(NIGHT_HOUR).split(' ')[1]
+/** What the Pune schedule had on at that hour of the second day ('HH:MM' strings compare in order). */
+const PUNE_NIGHT = PUNE_SCHEDULE.filter((a) => a.dayNum === 2 && a.startTime <= NIGHT_TIME && a.endTime > NIGHT_TIME)
+const NIGHT_HACKING = PUNE_NIGHT.find((a) => a.type === 'Hacking') ?? fail(`the Pune schedule has no hacking period at ${NIGHT_TIME}`)
+const NIGHT_ACTIVITY = PUNE_NIGHT.find((a) => a.type !== 'Hacking') ?? fail(`the Pune schedule has no activity at ${NIGHT_TIME}`)
+/** The sheet's '102 participants incl. 25 content creators', written out for a sentence. */
+const PUNE_PEOPLE = (PUNE_EVENT.participants ?? fail('Hackers Occupied Pune has no participants in the events sheet')).replace(' incl. ', ', including ')
+if (!PUNE_EVENT.prize) fail('Hackers Occupied Pune has no prize in the events sheet')
+/** The deadline as written in pune.json (IST), so it reads the same in every time zone: '10:00'. */
+const PUNE_DEADLINE = PUNE_DETAILS.submissionDeadline.slice(11, 16)
+
+/** DELHI.when inside a line: a leading 'Late' or 'Mid' goes lower-case, a month name keeps its capital. */
+const DELHI_WHEN = DELHI.when.startsWith(DELHI.month) ? DELHI.when : DELHI.when.charAt(0).toLowerCase() + DELHI.when.slice(1)
+
+/**
+ * Days to the Delhi start date, or null while there is no date. Read after mount: a pre-rendered
+ * page must not depend on the day it was built.
+ */
+function useDaysToDelhi() {
+  const [days, setDays] = useState<number | null>(null)
+  useEffect(() => setDays(daysToDelhi()), [])
+  return days
+}
+
 export function Edition() {
-  const days = daysToDelhi()
+  const days = useDaysToDelhi()
   return (
-    <section className="edition theme-ink" data-theme="ink" data-chapter="3 a.m." data-hour="18" aria-labelledby="edition-title">
+    <section className="edition theme-ink" data-theme="ink" data-chapter={CHAPTER.night.name} data-hour={CHAPTER.night.hour} aria-labelledby="edition-title">
       <TornEdge seed={5} />
       <div className="edition__desk wrap">
-        <p className="edition__over mono">No. 05 · T+18:00 · Sun 03:00 · Somebody left this on the desk</p>
+        <p className="edition__over mono">
+          No. {CHAPTER.night.no} · {clockLabel(NIGHT_HOUR)} · Somebody left this on the desk
+        </p>
         <article className="paper">
           <header className="paper__mast">
             <p className="paper__ear mono">
-              Vol. 1 · No. 18
+              Vol. 1 · No. {NIGHT_HOUR}
               <br />
-              Sun, 03:00
+              {wallTime(NIGHT_HOUR).replace(' ', ', ')}
             </p>
             <p className="paper__name">The 3 a.m. Edition</p>
             <p className="paper__ear paper__ear--r mono">
@@ -268,14 +298,27 @@ export function Edition() {
           </h2>
           <p className="paper__dek serif">So we occupy cities.</p>
           <div className="paper__cols">
-            <figure className="paper__lead">
-              <InkPhoto file="dsc09631" className="paper__photo" fx={false} />
-              <figcaption className="mono">{photo('dsc09631').caption}. The night shift, as it happened.</figcaption>
-            </figure>
+            <div className="paper__lead">
+              <figure>
+                <InkPhoto file={NIGHT_PHOTO.file} className="paper__photo" fx={false} />
+                <figcaption className="mono">{NIGHT_PHOTO.caption}. The night shift, as it happened.</figcaption>
+              </figure>
+              {/* The news story: what the Pune schedule had on at 3 a.m., in the schedule's own words. */}
+              <h3 className="paper__kicker paper__kicker--story display">
+                {PUNE.name}, {NIGHT_TIME}
+              </h3>
+              <p className="paper__story">
+                <span className="paper__dateline mono">
+                  {PUNE.shortWhere}, {shotDate(NIGHT_PHOTO)}.
+                </span>{' '}
+                On the schedule: {NIGHT_ACTIVITY.activity}. {NIGHT_ACTIVITY.notes}. {NIGHT_HACKING.activity} runs to {NIGHT_HACKING.endTime}, and final submissions are due at{' '}
+                {PUNE_DEADLINE}. The event had {PUNE_PEOPLE}. The prize pool was {PUNE_EVENT.prize}.
+              </p>
+            </div>
             <div className="paper__col">
               <h3 className="paper__kicker display">Not one event. A calendar.</h3>
               <p className="paper__body">
-                Hackathons, meetups, workshops and speaker sessions: {EVENT_TOTALS.events} of them across {EVENT_CITIES.length} cities since 2024. Some ran overnight. Most ran on someone else’s campus.
+                Hackathons, meetups, workshops and speaker sessions: {EVENT_TOTALS.events} of them across {CITIES_LABEL} since {FIRST_YEAR}. Some ran overnight. Most ran on someone else’s campus.
               </p>
               <table className="paper__table">
                 <caption className="mono">Events by format</caption>
@@ -296,20 +339,24 @@ export function Edition() {
             <aside className="paper__box">
               <p className="mono">Next stop</p>
               <p className="paper__city display">Delhi</p>
-              {DELHI.datesConfirmed ? (
+              {DELHI.datesConfirmed && days !== null ? (
                 <p className="paper__count">
-                  <span className="display" data-count={days}>
-                    {days}
-                  </span>
+                  <span className="display">{days}</span>
                   <span className="mono">days to go</span>
                 </p>
               ) : (
-                <p className="paper__count">
-                  <span className="display">Jan</span>
+                <p className="paper__count paper__count--when">
+                  <span className="display" aria-hidden="true">
+                    {DELHI.month.slice(0, 3)}
+                  </span>
                   <span className="mono">
-                    mid-January 2027
-                    <br />
-                    dates announced soon
+                    {DELHI_WHEN}
+                    {!DELHI.datesConfirmed && (
+                      <>
+                        <br />
+                        dates announced soon
+                      </>
+                    )}
                   </span>
                 </p>
               )}
@@ -326,7 +373,7 @@ export function Edition() {
           </div>
           <footer className="paper__foot mono">
             <span>
-              So far: {EVENT_TOTALS.events} events · {EVENT_TOTALS.hackathons} hackathons · {EVENT_CITIES.length} cities
+              So far: {EVENT_TOTALS.events} events · {EVENT_TOTALS.hackathons} hackathons · {CITY_COUNT} cities
             </span>
             <Link to="/events">Continued in the archive →</Link>
           </footer>
@@ -337,12 +384,19 @@ export function Edition() {
 }
 
 /* ------------------------------------------------------------- 06 the call sheet */
+/** The calendar days the call sheet covers, from its first row to its last: 'Sat', 'Sun'. */
+const SHEET_DAYS = [...new Set(CALL_SHEET.map((c) => wallTime(c.hour).split(' ')[0]))]
+/** The length of the first call, as the partner steps give it: 'One call, 30 minutes.' */
+const CALL_MINUTES = PARTNER_STEPS.map((s) => /One call, (\d+) minutes/.exec(s.line)?.[1]).find(Boolean) ?? fail('PARTNER_STEPS no longer gives the length of the first call')
+// The circled row is the 3 a.m. row; without it the ring and the margin note would have nowhere to go.
+if (!CALL_SHEET.some((c) => c.hour === NIGHT_HOUR)) fail(`CALL_SHEET has no row at hour ${NIGHT_HOUR}`)
+
 export function CallSheetDoc() {
   return (
-    <section className="callsheet theme-paper" data-theme="paper" data-chapter="For sponsors" data-hour="24" aria-labelledby="callsheet-title">
+    <section className="callsheet theme-paper" data-theme="paper" data-chapter={CHAPTER.sponsors.name} data-hour={CHAPTER.sponsors.hour} aria-labelledby="callsheet-title">
       <TornEdge seed={9} />
       <div className="wrap">
-        <Masthead no="06" name="For sponsors" time="T+24:00 · Sun 09:00" />
+        <Masthead c={CHAPTER.sponsors} />
         <div className="prule" data-fx="rule" />
         <header className="callsheet__head">
           <h2 id="callsheet-title" className="callsheet__title display" data-fx="lines">
@@ -360,7 +414,9 @@ export function CallSheetDoc() {
             </div>
             <div>
               <p className="mono">Days</p>
-              <p>1 and 2 of 2</p>
+              <p>
+                {SHEET_DAYS.map((_, i) => i + 1).join(' and ')} of {SHEET_DAYS.length}
+              </p>
             </div>
             <div>
               <p className="mono">Crew call</p>
@@ -379,11 +435,11 @@ export function CallSheetDoc() {
             </thead>
             <tbody>
               {CALL_SHEET.map((c) => (
-                <tr key={c.hour} className={`doc__row ${c.hour === 18 ? 'is-marked' : ''}`}>
+                <tr key={c.hour} className={`doc__row ${c.hour === NIGHT_HOUR ? 'is-marked' : ''}`}>
                   <td className="mono doc__time">
                     <span className="doc__mark">
                       H+{pad2(c.hour)}
-                      {c.hour === 18 && (
+                      {c.hour === NIGHT_HOUR && (
                         <svg className="doc__ring" viewBox="0 0 200 60" preserveAspectRatio="none" aria-hidden="true">
                           <path d="M10,34 C6,12 70,4 120,6 C178,9 196,22 190,36 C182,54 110,58 60,55 C24,52 4,44 14,24" />
                         </svg>
@@ -394,7 +450,8 @@ export function CallSheetDoc() {
                   <td className="mono doc__get">{c.outcome}</td>
                   <td className="doc__note">
                     {c.line}
-                    {c.hour === 18 && <span className="doc__margin serif">they really do</span>}
+                    {/* Written in the margin: the circled hour as a time of day, 'Sun 03:00'. */}
+                    {c.hour === NIGHT_HOUR && <span className="doc__margin serif">{wallTime(NIGHT_HOUR)}</span>}
                   </td>
                 </tr>
               ))}
@@ -415,12 +472,12 @@ export function CallSheetDoc() {
         </div>
         <div className="callsheet__end">
           <p className="callsheet__sign display" data-fx="lines">
-            One partner. Every hackathon <em className="serif">worth being at.</em>
+            One partner for hackathons across India. We pick <em className="serif">the ones that fit your audience.</em>
           </p>
           <div className="actions" data-fx="fade">
-            <Button to="/partner">Book a 30-minute call</Button>
-            <Button href="mailto:partner@genesishacks.com" variant="ghost">
-              partner@genesishacks.com
+            <Button to="/partner">Book a {CALL_MINUTES}-minute call</Button>
+            <Button href={CONTACT.emailHref} variant="ghost">
+              {CONTACT.email}
             </Button>
           </div>
         </div>
@@ -440,9 +497,8 @@ const ROOM = { photo: 'dsc00002', crop: [0.03, 0.36, 0.97, 1] as [number, number
  */
 export function Lineup() {
   const room = photo(ROOM.photo)
-  const total = Math.floor(LINEUP_TOTAL / 10) * 10
   return (
-    <section className="lineup theme-ink" data-theme="ink" data-chapter="The lineup" data-hour="27" aria-labelledby="lineup-title">
+    <section className="lineup theme-ink" data-theme="ink" data-chapter={CHAPTER.lineup.name} data-hour={CHAPTER.lineup.hour} aria-labelledby="lineup-title">
       <TornEdge seed={33} />
       <div className="lineup__stage">
         <canvas className="lineup__gl" data-photo={room.src} data-crop={ROOM.crop.join(',')} aria-hidden="true" />
@@ -450,7 +506,7 @@ export function Lineup() {
         <img className="lineup__still" src="/story/dsc09998.png" alt="" loading="lazy" />
         <div className="lineup__hud">
           <div className="lineup__mast mono">
-            <span>No. 07 · The lineup · T+27:00 · Sun 12:00</span>
+            <span>{kicker(CHAPTER.lineup)}</span>
             <span>
               Zoom <b className="lineup__zv">100%</b>
             </span>
@@ -477,7 +533,7 @@ export function Lineup() {
       <div className="lineup__after wrap">
         <div className="lineup__sum">
           <p className="lineup__big display">
-            {total}+ names. <em className="serif">One room.</em>
+            {LINEUP_TOTAL} names. <em className="serif">One room.</em>
           </p>
           <p className="lead">
             Brands, chains, communities, clubs and campuses that have put their name on a Genesis weekend. Every one of them is printed in the
@@ -499,9 +555,7 @@ export function Lineup() {
           </div>
         </div>
         <details className="lineup__index">
-          <summary className="mono">
-            Index of every name <span>{LINEUP_TOTAL}</span>
-          </summary>
+          <summary className="mono">Index of all {LINEUP_TOTAL} names</summary>
           <div className="lineup__cols">
             {LINEUP.map((t) => (
               <section key={t.id} className="lineup__col">
@@ -547,11 +601,11 @@ function Guilloche() {
 
 export function Admit() {
   return (
-    <section className="admit theme-spot" data-theme="spot" data-chapter="For builders" data-hour="30" aria-labelledby="admit-title">
+    <section className="admit theme-spot" data-theme="spot" data-chapter={CHAPTER.builders.name} data-hour={CHAPTER.builders.hour} aria-labelledby="admit-title">
       <TornEdge seed={13} />
       <div className="wrap admit__grid">
         <div className="admit__copy">
-          <Masthead no="08" name="For builders" time="T+30:00 · Sun 15:00" />
+          <Masthead c={CHAPTER.builders} />
           <h2 id="admit-title" className="admit__title display" data-fx="lines">
             Your genesis is a <em className="serif">weekend away.</em>
           </h2>
@@ -592,10 +646,10 @@ export function Admit() {
               </div>
             </div>
             <div className="ticket__stub">
-              <p className="ticket__no mono">No. HO·27</p>
+              <p className="ticket__no mono">No. HO·{DELHI.edition.slice(-2)}</p>
               <Link to={`${DELHI.path}#register`} className="ticket__cta" data-cursor="Register">
                 <span className="display">Register interest</span>
-                <span className="mono">Delhi 2027 →</span>
+                <span className="mono">Delhi {DELHI.edition} →</span>
               </Link>
               <p className="ticket__keep mono" aria-hidden="true">
                 Keep this stub
@@ -609,31 +663,42 @@ export function Admit() {
 }
 
 /* ---------------------------------------------------------------- 09 credits */
+/** The proof events by the role Genesis played there, in plate order: 'Event Partner at' three of them, 'Organised' one. */
+const EVENT_CREDITS = (() => {
+  const rows = new Map<string, string[]>()
+  PROOF_EVENTS.forEach((p) => {
+    const credit = p.own ? p.role : `${p.roleLabel} at`
+    rows.set(credit, [...(rows.get(credit) ?? []), p.name])
+  })
+  return [...rows]
+})()
+
 export function Credits() {
   const roll: Array<[string, string[]]> = [
     ['Starring', [`${HEADLINE.participantsLabel} builders`]],
     ['With', ['Mentors who’ve shipped', 'Judges who hire']],
-    ['On location in', EVENT_CITIES],
-    ['Event Partner at', PROOF_EVENTS.map((p) => p.name)],
+    ['On location in', METROS],
+    ...EVENT_CREDITS,
     ['Run by', TEAM.map((m) => m.name)],
   ]
   return (
-    <section id="demo" className="credits theme-ink" data-theme="ink" data-chapter="Demo" data-hour="36" aria-labelledby="credits-title">
+    <section id="demo" className="credits theme-ink" data-theme="ink" data-chapter={CHAPTER.demo.name} data-hour={CHAPTER.demo.hour} aria-labelledby="credits-title">
       <TornEdge seed={21} />
       <div className="credits__inner wrap">
         <div className="demo__dial" aria-hidden="true">
           <svg viewBox="0 0 200 200">
-            {Array.from({ length: 36 }, (_, i) => (
-              <line key={i} className="demo__tick" x1="100" y1="6" x2="100" y2={i % 6 === 0 ? 20 : 13} transform={`rotate(${i * 10} 100 100)`} />
+            {/* One tick for every hour of the event, a longer one every six. */}
+            {Array.from({ length: EVENT_HOURS }, (_, i) => (
+              <line key={i} className="demo__tick" x1="100" y1="6" x2="100" y2={i % 6 === 0 ? 20 : 13} transform={`rotate(${(i * 360) / EVENT_HOURS} 100 100)`} />
             ))}
             <circle className="demo__track" cx="100" cy="100" r="82" />
             <circle className="demo__arc" cx="100" cy="100" r="82" pathLength={1} />
           </svg>
           <span className="demo__time display">
-            <span className="demo__hh">36</span>:00
+            <span className="demo__hh">{EVENT_HOURS}</span>:00
           </span>
         </div>
-        <p className="credits__kicker mono">No. 09 · Demo · T+36:00 · Sun 21:00</p>
+        <p className="credits__kicker mono">{kicker(CHAPTER.demo)}</p>
         <h2 id="credits-title" className="credits__title display" data-fx="lines">
           Time. Hands off <em className="serif">keyboards.</em>
         </h2>
@@ -642,13 +707,13 @@ export function Credits() {
           {roll.map(([role, names]) => (
             <div key={role} className="endroll__row">
               <span className="endroll__role mono">{role}</span>
-              <span className={`endroll__names ${names.length > 6 ? 'endroll__names--cols' : ''}`}>
+              <ul className={`endroll__names ${names.length > 6 ? 'endroll__names--cols' : ''}`}>
                 {names.map((n) => (
-                  <span key={n} className="serif">
+                  <li key={n} className="serif">
                     {n}
-                  </span>
+                  </li>
                 ))}
-              </span>
+              </ul>
             </div>
           ))}
           <p className="endroll__end display">
