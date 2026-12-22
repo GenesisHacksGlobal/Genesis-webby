@@ -1,7 +1,7 @@
 {
  "introduction/overview": {
   "subtitle": "Planning, funding and running a student hackathon in India",
-  "heroText": "Whether you are running a 100-person campus event or a 1,000-person weekend, this guide walks through the timeline, the budget, sponsors, the venue and the day itself, with checklists you can copy.",
+  "heroText": "Whether you are running a 100-person campus event or a 1,000-person weekend, this guide walks through the timeline, the budget, sponsors, the venue and the day itself. The budgeting and sponsorship guides are finished, and each one ends with a checklist you can tick off.",
   "sections": [
    {
     "id": "what-is-this-guide",
@@ -21,7 +21,7 @@
    {
     "id": "how-its-organised",
     "title": "How the guide is organised",
-    "text": "The guide follows the order in which the work usually happens:\n\n- Introduction: what a hackathon is and the values an event should hold to.\n- Event types: in-person, online and hybrid formats, and what each demands.\n- General information: the timeline, the date and purpose, your team, the venue and the budget.\n- Getting sponsorship: why companies sponsor, how to write a prospectus and how to pitch.\n- Hackathon website: from a holding page to the full site, and how to market the event.\n- Event logistics: registrations, judging, the schedule, mentors, the day itself and what comes after.\n- Hardware hackathons and organiser resources: labs, templates, software and side events."
+    "text": "The topics follow the order in which the work usually happens. The menu lists the finished guides first, then the ones still being written under each topic.\n\n- Introduction: what a hackathon is and the values an event should hold to.\n- Event types: in-person, online and hybrid formats, and what each demands.\n- General information: the timeline, the date and purpose, your team, the venue and the budget.\n- Getting sponsorship: why companies sponsor, how to write a prospectus and how to pitch.\n- Hackathon website: from a holding page to the full site, and how to market the event.\n- Event logistics: registrations, judging, the schedule, mentors, the day itself and what comes after.\n- Hardware hackathons and organiser resources: labs, templates, software and side events."
    },
    {
     "id": "whats-finished",
@@ -664,7 +664,7 @@
    {
     "id": "contribute-back",
     "title": "Want to contribute?",
-    "text": "Have a playbook or checklist to add, or spotted a mistake? Email partner@genesishacks.com."
+    "text": "Have a playbook or checklist to add, or spotted a mistake? Email {email}."
    }
   ]
  }
