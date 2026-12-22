@@ -1,28 +1,41 @@
 import { gsap, ScrollTrigger, SplitText, isFinePointer } from '../../lib/motion'
+import { photoSrcSet } from '../../data/images'
 import { createPress, type Press, type PressPanel } from './novelPress'
 import { heroParticles } from './heroParticles'
 import { whenRevealed } from '../../lib/transition'
 import { END, MAP_R, START, THROUGH, VIEWS, type CamState } from './angleViews'
 import type { AngleScene } from './angleScene'
+import { onStage, pixelRatio, whenNear } from './stage'
 
 type Cleanup = () => void
 
 /**
- * Lite homepage: phones (and reduced motion) skip the heavy parts, meaning the WebGL scenes and
- * the pinned scroll runways, and get the same chapters as static, readable sections.
+ * True when WebGL would run on the processor (no graphics chip, or a blocked driver) or the machine
+ * has four cores or fewer: there the 3D scenes freeze the page. Tested once per page load.
  */
-export const isLite = (reduced: boolean) => reduced || window.matchMedia('(max-width: 767px)').matches
+let weak: boolean | undefined
+function weakGpu() {
+  return (weak ??= testGpu())
+}
+function testGpu() {
+  const gl = document.createElement('canvas').getContext('webgl', { failIfMajorPerformanceCaveat: true })
+  if (!gl) return true
+  const info = gl.getExtension('WEBGL_debug_renderer_info')
+  const name = String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER))
+  gl.getExtension('WEBGL_lose_context')?.loseContext()
+  return /swiftshader|llvmpipe|softpipe|software|basic render|mesa offscreen/i.test(name) || (navigator.hardwareConcurrency || 8) <= 4
+}
 
-/** Run `fn` once, when `el` comes within `margin` of the viewport. Returns a cancel. */
-export function whenNear(el: Element, fn: () => void, margin = '120% 0px') {
-  const io = new IntersectionObserver((entries) => {
-    if (entries.some((e) => e.isIntersecting)) {
-      io.disconnect()
-      fn()
-    }
-  }, { rootMargin: margin })
-  io.observe(el)
-  return () => io.disconnect()
+/**
+ * Lite homepage: phones, reduced motion and weak graphics skip the heavy parts, meaning the WebGL
+ * scenes and their pinned scroll runways, and get the same chapters as static, readable sections.
+ * For testing, `?fx=full` or `?fx=lite` in the URL picks the mode; reduced motion still wins.
+ */
+export function isLite(reduced: boolean) {
+  if (reduced) return true
+  const forced = new URLSearchParams(window.location.search).get('fx')
+  if (forced === 'full' || forced === 'lite') return forced === 'lite'
+  return window.matchMedia('(max-width: 767px)').matches || weakGpu()
 }
 
 /** Run `fn` when the browser is idle (or soon), so heavy setup stays out of the first paint. */
@@ -38,28 +51,29 @@ const $$ = <T extends Element = HTMLElement>(root: ParentNode, sel: string) => A
  * The 3D mark lives in its own chunk (three.js is heavy), so the hero paints first and the
  * object arrives a beat later. If WebGL or the chunk fails, the 2D square field stands in.
  */
-function lazyHeroField(sec: HTMLElement, canvas: HTMLCanvasElement, reduced: boolean) {
+function lazyHeroField(sec: HTMLElement, canvas: HTMLCanvasElement, reduced: boolean, covered: () => boolean) {
   let inner: { start: () => void; setScatter: (v: number) => void; destroy: () => void } | null = null
   let dead = false
   let started = false
   let scatter = 0
   const fallback = () => {
     if (dead || inner) return
-    inner = heroParticles(sec, canvas, reduced)
+    inner = heroParticles(sec, canvas, reduced, covered)
     if (started) inner.start()
   }
-  const load = () => import('./heroScene')
-  new Promise<void>((r) => idle(() => r()))
-    .then(load)
-    .then((m) => {
-      if (dead) return
-      inner = m.heroScene(sec, canvas, reduced)
-      if (!inner) return fallback()
-      sec.classList.add('has-3d')
-      if (started) inner.start()
-      inner.setScatter(scatter)
-    })
-    .catch(fallback)
+  // In view on load, the hero starts right after the first paint; further down it waits its turn.
+  const cancelNear = whenNear(sec, () => idle(() => !dead && build()))
+  const build = () =>
+    import('./heroScene')
+      .then((m) => {
+        if (dead) return
+        inner = m.heroScene(sec, canvas, reduced, covered)
+        if (!inner) return fallback()
+        sec.classList.add('has-3d')
+        if (started) inner.start()
+        inner.setScatter(scatter)
+      })
+      .catch(fallback)
   return {
     start: () => {
       started = true
@@ -70,6 +84,7 @@ function lazyHeroField(sec: HTMLElement, canvas: HTMLCanvasElement, reduced: boo
       inner?.setScatter(v)
     },
     destroy: () => {
+      cancelNear()
       dead = true
       inner?.destroy()
     },
@@ -84,9 +99,11 @@ function hero(root: HTMLElement, reduced: boolean, lite: boolean): Cleanup | voi
   const ring = $<SVGEllipseElement>(sec, '.hero__ring ellipse')
   const len = ring.getTotalLength()
   ring.style.strokeDasharray = `${len}`
+  // Once the ink disc has closed over the hero (see below), the object behind it stops drawing.
+  let scroll: gsap.core.Timeline | null = null
   const field = lite
     ? { start: () => {}, setScatter: () => {}, destroy: () => {} }
-    : lazyHeroField(sec, $<HTMLCanvasElement>(sec, '.hero__field'), reduced)
+    : lazyHeroField(sec, $<HTMLCanvasElement>(sec, '.hero__field'), reduced, () => (scroll?.progress() ?? 0) > 0.9)
   sec.classList.toggle('hero--lite', lite)
   if (reduced) {
     ring.style.strokeDashoffset = '0'
@@ -124,7 +141,7 @@ function hero(root: HTMLElement, reduced: boolean, lite: boolean): Cleanup | voi
     const far = Math.max(Math.hypot(cx, cy), Math.hypot(hr.width - cx, cy), Math.hypot(cx, hr.height - cy), Math.hypot(hr.width - cx, hr.height - cy))
     return (far * 2.05) / 100
   }
-  const scroll = gsap.timeline({
+  scroll = gsap.timeline({
     scrollTrigger: {
       trigger: sec, start: 'top top', end: '+=110%', pin: true, scrub: 0.6, invalidateOnRefresh: true,
       // The disc is ink: tell the header once it covers the bar.
@@ -246,10 +263,6 @@ function manifesto(root: HTMLElement, lite: boolean): Cleanup | void {
     sec.addEventListener('pointerleave', onLeave)
   }
 
-  let visible = false
-  const io = new IntersectionObserver(([e]) => (visible = e.isIntersecting))
-  io.observe(sec)
-
   let scene: AngleScene | null = null
   let dead = false
   let lastPct = -1
@@ -259,7 +272,6 @@ function manifesto(root: HTMLElement, lite: boolean): Cleanup | void {
     return t * t * (3 - 2 * t)
   }
   const tick = () => {
-    if (!visible) return
     jog.vx = (jog.vx - jog.x * 0.09) * 0.84
     jog.vy = (jog.vy - jog.y * 0.09) * 0.84
     jog.x = Math.max(-3, Math.min(3, jog.x + jog.vx))
@@ -292,7 +304,7 @@ function manifesto(root: HTMLElement, lite: boolean): Cleanup | void {
       ticks.forEach((t, i) => t.classList.toggle('is-on', label !== '—' && i === out.nearest))
     }
   }
-  gsap.ticker.add(tick)
+  const leaveStage = onStage(sec, tick)
 
   // three.js arrives in its own chunk. Without WebGL the section falls back to plain type.
   const fail = () => {
@@ -302,26 +314,9 @@ function manifesto(root: HTMLElement, lite: boolean): Cleanup | void {
     sec.classList.remove('mani--live')
     ScrollTrigger.refresh()
   }
-  // Build the sculpture only when its chapter is near, so it costs nothing on first load.
-  // Build the sculpture once the visitor starts scrolling (or it comes near), so it is ready by the
-  // time the hero hands over, without costing anything on first load.
-  let started = false
-  const startOnce = () => {
-    if (started) return
-    started = true
-    cancelScroll()
-    build()
-  }
-  // Real input only: smooth-scroll setup and scroll restoration also fire scroll events on load.
-  const INPUT = ['wheel', 'touchstart', 'keydown'] as const
-  INPUT.forEach((ev) => window.addEventListener(ev, startOnce, { passive: true, once: true }))
-  const cancelScroll = () => INPUT.forEach((ev) => window.removeEventListener(ev, startOnce))
-  const cancelWhen = whenNear(sec, startOnce, '60% 0px')
-  const cancelNear = () => {
-    cancelScroll()
-    cancelWhen()
-  }
-  const build = () =>
+  // Built when its chapter is a viewport away, which is a third of the way through the hero's pin:
+  // it costs nothing on load, and is ready by the time the hero hands over.
+  const cancelNear = whenNear(sec, () =>
     import('./angleScene')
     .then((m) => m.angleScene(canvas, (bottoms) => items.forEach((el, i) => el.style.setProperty('--top', `${((bottoms[i] ?? 0.66) + 0.04) * 100}%`))))
     .then((s) => {
@@ -329,13 +324,13 @@ function manifesto(root: HTMLElement, lite: boolean): Cleanup | void {
       if (!s) return fail()
       scene = s
     })
-    .catch(fail)
+    .catch(fail),
+  )
 
   return () => {
     cancelNear()
     dead = true
-    gsap.ticker.remove(tick)
-    io.disconnect()
+    leaveStage()
     sec.removeEventListener('pointermove', onMove)
     sec.removeEventListener('pointerleave', onLeave)
     scene?.destroy()
@@ -364,31 +359,61 @@ function scrambleOnce(el: HTMLElement, ms = 520) {
   tick()
 }
 
-function novel(root: HTMLElement, reduced: boolean): Cleanup | void {
+/**
+ * The colour photo under a panel, fetched on the first press and not before. The markup's `src` is
+ * parked in `data-src` until then, because browsers differ on whether a clipped image counts as lazy.
+ */
+function heldPhoto(img: HTMLImageElement) {
+  const src = img.dataset.src || img.getAttribute('src') || ''
+  if (!img.dataset.src) {
+    img.dataset.src = src
+    img.removeAttribute('src')
+  }
+  let load: Promise<void> | null = null
+  /** The width it is drawn at: `object-fit: cover` can make a photo wider than its box. */
+  const width = () => Math.ceil(Math.max(img.clientWidth, img.clientHeight * 1.5))
+  return {
+    /** The smallest copy the press can print at this size: 960 px, or the original for the widest panels. */
+    copy: () => (width() * pixelRatio() <= 1100 ? /(\S+) 960w/.exec(photoSrcSet(src) || '')?.[1] : undefined) ?? src,
+    load: () =>
+      (load ??= (() => {
+        img.sizes = `${width()}px`
+        img.srcset = photoSrcSet(src) || ''
+        img.src = src
+        return img.decode().catch(() => undefined)
+      })()),
+  }
+}
+
+function novel(root: HTMLElement, lite: boolean, reduced: boolean): Cleanup | void {
   const sec = $(root, '.novel')
   const stage = $(sec, '.novel__stage')
   const cleanups: Cleanup[] = []
   const pages = $$(sec, '.npage')
   const panelEls = $$(sec, '.npanel')
 
-  // The press: one WebGL layer prints every panel. Off under reduced motion or without WebGL.
+  // The press: one WebGL layer prints every panel. Off in lite mode or without WebGL.
   let press: Press | null = null
-  if (!reduced) {
+  const photos = new Map(panelEls.map((el) => [el, heldPhoto($<HTMLImageElement>(el, '.npanel__photo'))]))
+  if (!lite) {
     const canvas = $<HTMLCanvasElement>(sec, '.novel__press')
     const states: PressPanel[] = panelEls.map((el, i) => {
       const ink = $<HTMLImageElement>(el, '.npanel__ink')
-      const ph = $<HTMLImageElement>(el, '.npanel__photo')
       const pos = (ink.style.objectPosition || '50% 50%').split(' ').map((v) => parseFloat(v) / 100)
       const inset = el.classList.contains('npanel--b') && !!el.closest('.npage--night')
       return {
         el, frame: $(el, '.npanel__frame'), page: el.closest('.npage') as HTMLElement,
-        ink: ink.src, photo: ph.src, pos: [pos[0] ?? 0.5, pos[1] ?? 0.5],
+        ink: ink.src, photo: () => photos.get(el)!.copy(), pos: [pos[0] ?? 0.5, pos[1] ?? 0.5],
         border: inset ? 7 : 4, shadow: inset, seed: i * 7.31 + 1.7,
         rule: 0, print: 0, blur: 0, dev: 0, dx: 0.5, dy: 0.5, tx: 0.5, ty: 0.5,
-        inkTex: null, photoTex: null, imgW: 0, imgH: 0, photoState: 'none',
+        inkTex: null, photoTex: null, imgW: 0, imgH: 0, photoLoad: null,
       }
     })
-    press = createPress(sec, canvas, states)
+    press = createPress(sec, canvas, states, () => {
+      // The panels' own images take over.
+      press = null
+      sec.classList.remove('novel--press')
+    })
     if (press) {
       sec.classList.add('novel--press')
       const pr = press
@@ -404,21 +429,30 @@ function novel(root: HTMLElement, reduced: boolean): Cleanup | void {
     const st = press?.panels.find((p) => p.el === panel)
     let locked = false
     let holding = false
+    // Developed, or waiting for its photo to arrive.
+    let wanted = false
     let grow: gsap.core.Tween | null = null
     const at = (e: PointerEvent) => {
       const r = frame.getBoundingClientRect()
       return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height] as const
     }
     const open = (x: number, y: number, full = false) => {
-      panel.classList.add('is-developed')
-      if (st && press) {
-        press.loadPhoto(st)
+      wanted = true
+      if (st) {
         st.tx = x
         st.ty = y
         if (!holding) {
           st.dx = x
           st.dy = y
         }
+      }
+      const held = photos.get(panel)
+      const arrives = st && press ? press.loadPhoto(st) : (held?.load() ?? Promise.resolve())
+      arrives.then(() => wanted && develop(x, y, full))
+    }
+    const develop = (x: number, y: number, full: boolean) => {
+      panel.classList.add('is-developed')
+      if (st && press) {
         gsap.to(st, { dev: full ? 2.2 : 0.3, duration: full ? 1.5 : 0.6, ease: full ? 'power2.inOut' : 'power3.out', overwrite: 'auto' })
         grow?.kill()
         if (!full) grow = gsap.delayedCall(1.3, () => holding && gsap.to(st, { dev: 2.2, duration: 1.8, ease: 'power2.inOut', overwrite: 'auto' }))
@@ -429,30 +463,38 @@ function novel(root: HTMLElement, reduced: boolean): Cleanup | void {
       gsap.to(frame, { '--r': '150%', duration: reduced ? 0 : 1.1, ease: 'power3.inOut', overwrite: 'auto' })
     }
     const close = (e?: Event) => {
+      window.clearTimeout(pressTimer)
       if (touch) {
-        if (e?.type === 'pointerup' && performance.now() - tapAt < 450) toggle()
         touch = false
-        return
+        if (!holding) {
+          if (e?.type === 'pointerup') toggle()
+          return
+        }
       }
       holding = false
       grow?.kill()
       if (locked) return
+      wanted = false
       panel.classList.remove('is-developed')
-      if (st) gsap.to(st, { dev: 0, duration: 0.8, ease: 'power3.inOut', overwrite: 'auto' })
+      if (st && press) gsap.to(st, { dev: 0, duration: 0.8, ease: 'power3.inOut', overwrite: 'auto' })
       else gsap.to(frame, { '--r': '0%', duration: reduced ? 0 : 0.7, ease: 'power3.out', overwrite: 'auto' })
     }
-    // Touch: a tap toggles the developed photo (a long press would open the OS image menu).
-    let tapAt = 0
+    // Touch: a tap toggles the developed photo; pressing and holding shows it until you let go.
+    let pressTimer = 0
     let touch = false
     const down = (e: PointerEvent) => {
       if ((e.target as HTMLElement).closest('.nhold, a, button')) return
       touch = e.pointerType !== 'mouse'
-      tapAt = performance.now()
-      if (touch) return
       const [x, y] = at(e)
-      open(x, y)
-      holding = true
+      const hold = () => {
+        open(x, y)
+        holding = true
+      }
+      if (touch) pressTimer = window.setTimeout(hold, 260)
+      else hold()
     }
+    // A long press on an image would otherwise open the phone's image menu.
+    const menu = (e: Event) => touch && e.preventDefault()
     const move = (e: PointerEvent) => {
       if (!holding || !st) return
       const [x, y] = at(e)
@@ -467,17 +509,19 @@ function novel(root: HTMLElement, reduced: boolean): Cleanup | void {
     }
     panel.addEventListener('pointerdown', down)
     panel.addEventListener('pointermove', move)
+    panel.addEventListener('contextmenu', menu)
     ;['pointerup', 'pointerleave', 'pointercancel'].forEach((ev) => panel.addEventListener(ev, close))
     btn?.addEventListener('click', toggle)
-    if (reduced) toggle()
     cleanups.push(() => {
+      window.clearTimeout(pressTimer)
       panel.removeEventListener('pointerdown', down)
       panel.removeEventListener('pointermove', move)
+      panel.removeEventListener('contextmenu', menu)
       ;['pointerup', 'pointerleave', 'pointercancel'].forEach((ev) => panel.removeEventListener(ev, close))
       btn?.removeEventListener('click', toggle)
     })
   })
-  if (reduced) return () => cleanups.forEach((c) => c())
+  if (lite) return () => cleanups.forEach((c) => c())
 
   sec.classList.add('novel--live')
   const plateNo = $(sec, '.novel__plate b')
@@ -597,23 +641,11 @@ function novel(root: HTMLElement, reduced: boolean): Cleanup | void {
   return () => cleanups.forEach((c) => c())
 }
 
-/** Small photos elsewhere on the page: the engraving develops into the photograph on hover. */
-function inkHover(root: HTMLElement, reduced: boolean) {
-  if (reduced) return
-  $$(root, '[data-develop]').forEach((el) => {
-    const ph = el.querySelector('.inkp__photo')
-    if (!ph) return
-    el.addEventListener('pointerenter', () => gsap.to(ph, { clipPath: 'circle(150% at 50% 100%)', duration: 0.9, ease: 'power3.inOut', overwrite: true }))
-    el.addEventListener('pointerleave', () => gsap.to(ph, { clipPath: 'circle(0% at 50% 100%)', duration: 0.6, ease: 'power3.out', overwrite: true }))
-  })
-}
-
 export function setupHome(root: HTMLElement, reduced: boolean): Cleanup {
   const cleanups: Array<Cleanup | void> = []
   const lite = isLite(reduced)
   cleanups.push(hero(root, reduced, lite))
   cleanups.push(manifesto(root, lite))
-  cleanups.push(novel(root, lite))
-  inkHover(root, reduced)
+  cleanups.push(novel(root, lite, reduced))
   return () => cleanups.forEach((c) => c && c())
 }

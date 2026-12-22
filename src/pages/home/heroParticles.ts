@@ -1,9 +1,10 @@
-import { gsap } from '../../lib/motion'
+import { EVENT_HOURS } from '../../data/site'
+import { onStage, pixelRatio } from './stage'
 
 /**
  * The hero's signature object: ~1,500 squares (the same squares that later count builders)
  * that assemble into the Genesis mark, flinch away from the pointer, and re-form as a
- * 36-hour dial and the figure "36h" on a timer. On scroll they scatter.
+ * dial with a tick per hour of the event, then as its length in hours. On scroll they scatter.
  */
 type P = { x: number; y: number; vx: number; vy: number; tx: number; ty: number; s: number; c: number; a: number }
 
@@ -39,9 +40,9 @@ const SHAPES = [
     ctx.beginPath()
     ctx.arc(0, 0, S * 0.36, 0, Math.PI * 2)
     ctx.stroke()
-    for (let i = 0; i < 36; i++) {
+    for (let i = 0; i < EVENT_HOURS; i++) {
       ctx.save()
-      ctx.rotate((i / 36) * Math.PI * 2)
+      ctx.rotate((i / EVENT_HOURS) * Math.PI * 2)
       ctx.fillRect(-S * 0.008, -S * 0.47, S * 0.016, i % 6 === 0 ? S * 0.08 : S * 0.045)
       ctx.restore()
     }
@@ -57,23 +58,23 @@ const SHAPES = [
     ctx.font = `800 ${S * 0.5}px "Bricolage Grotesque Variable", sans-serif`
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
-    ctx.fillText('36h', S / 2, S / 2, S * 0.98)
+    ctx.fillText(`${EVENT_HOURS}h`, S / 2, S / 2, S * 0.98)
   },
 ]
 
-export function heroParticles(sec: HTMLElement, canvas: HTMLCanvasElement, reduced: boolean) {
+export function heroParticles(sec: HTMLElement, canvas: HTMLCanvasElement, reduced: boolean, covered: () => boolean) {
   const ctx = canvas.getContext('2d')!
   const small = window.innerWidth < 860
   const N = small ? 650 : 1500
   const shapes = SHAPES.map((d) => sample(d, N))
   const css = getComputedStyle(document.documentElement)
   const colors = [css.getPropertyValue('--ink').trim() || '#0c0b10', css.getPropertyValue('--violet-deep').trim() || '#5a48e0', css.getPropertyValue('--amber-deep').trim() || '#e0891a']
-  let W = 0, H = 0, cx = 0, cy = 0, size = 0, shape = 0, scatter = 0, on = true, px = -9999, py = -9999, idle = 0
+  let W = 0, H = 0, cx = 0, cy = 0, size = 0, shape = 0, scatter = 0, started = false, px = -9999, py = -9999, idle = 0
   const ps: P[] = Array.from({ length: N }, (_, i) => ({ x: 0, y: 0, vx: 0, vy: 0, tx: 0, ty: 0, s: 2 + Math.random() * 2.6, c: i % 9 === 0 ? 2 : i % 3 === 0 ? 1 : 0, a: Math.random() * Math.PI * 2 }))
 
   const retarget = () => ps.forEach((p, i) => { p.tx = cx + shapes[shape][i][0] * size; p.ty = cy + shapes[shape][i][1] * size })
   const resize = () => {
-    const dpr = Math.min(window.devicePixelRatio || 1, 2)
+    const dpr = pixelRatio()
     W = sec.clientWidth
     H = sec.clientHeight
     canvas.width = W * dpr
@@ -93,7 +94,7 @@ export function heroParticles(sec: HTMLElement, canvas: HTMLCanvasElement, reduc
     }
   }
   const tick = () => {
-    if (!on) return
+    if (!started) return
     if (++idle > 420) next()
     for (const p of ps) {
       const ox = Math.cos(p.a) * scatter * (W * 0.7 + p.s * 90)
@@ -140,20 +141,16 @@ export function heroParticles(sec: HTMLElement, canvas: HTMLCanvasElement, reduc
   }
   // Start scattered far outside the frame; start() lets them fall into the mark.
   ps.forEach((p) => { p.x = cx + Math.cos(p.a) * (W + Math.random() * W); p.y = cy + Math.sin(p.a) * (H + Math.random() * H) })
-  on = false
   const ro = new ResizeObserver(resize)
   ro.observe(sec)
-  const io = new IntersectionObserver(([e]) => (on = started && e.isIntersecting))
-  let started = false
-  io.observe(sec)
   sec.addEventListener('pointermove', move)
   sec.addEventListener('pointerleave', leave)
-  gsap.ticker.add(tick)
+  const off = onStage(sec, tick, covered)
   return {
     setScatter: (v: number) => (scatter = v),
-    start: () => { started = true; on = true },
+    start: () => { started = true },
     destroy: () => {
-      ro.disconnect(); io.disconnect(); gsap.ticker.remove(tick)
+      off(); ro.disconnect()
       sec.removeEventListener('pointermove', move); sec.removeEventListener('pointerleave', leave)
     },
   }

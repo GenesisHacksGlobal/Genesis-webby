@@ -1,7 +1,8 @@
 import { gsap, ScrollTrigger, isFinePointer } from '../../lib/motion'
-import { LINEUP } from '../../data/site'
+import { EVENT_HOURS, HEADLINE, LINEUP } from '../../data/site'
 import type { NamesScene } from './namesScene'
-import { isLite, whenNear } from './homeFx'
+import { isLite } from './homeFx'
+import { onStage, pixelRatio, whenNear } from './stage'
 
 type Cleanup = () => void
 const $ = <T extends Element = HTMLElement>(root: ParentNode, sel: string) => root.querySelector(sel) as T
@@ -9,14 +10,16 @@ const $$ = <T extends Element = HTMLElement>(root: ParentNode, sel: string) => A
 
 /* ------------------------------------------------------------------ 03 tally */
 /**
- * 2,000 hand-drawn tally marks (one per ten builders), drawn stroke by stroke as you scroll.
- * Groups of five: four uprights and a diagonal. The first 35% (women) are drawn in vermilion.
+ * Hand-drawn tally marks, one per ten builders, drawn stroke by stroke as you scroll. Groups of
+ * five: four uprights and a diagonal. The women's share comes first, in vermilion. Both counts are
+ * from HEADLINE.
  */
 function tally(root: HTMLElement, reduced: boolean): Cleanup {
   const canvas = $<HTMLCanvasElement>(root, '.tallyfig__canvas')
   const ctx = canvas.getContext('2d')!
-  const GROUPS = 400
-  const WOMEN = 140
+  const MARKS = Math.round(HEADLINE.participantsFloor / 10)
+  const WOMEN = Math.round(MARKS * (HEADLINE.women / HEADLINE.participants))
+  const GROUPS = Math.ceil(MARKS / 5)
   const css = getComputedStyle(document.documentElement)
   const INK = css.getPropertyValue('--ink').trim() || '#0c0b10'
   const SPOT = css.getPropertyValue('--vermilion').trim() || '#e23b27'
@@ -38,7 +41,7 @@ function tally(root: HTMLElement, reduced: boolean): Cleanup {
     const cols = Math.max(1, Math.floor((w + gap) / (gw + gap)))
     const rows = Math.ceil(GROUPS / cols)
     const h = rows * (gh + gap)
-    const dpr = Math.min(window.devicePixelRatio || 1, 2)
+    const dpr = pixelRatio()
     canvas.width = Math.round(w * dpr)
     canvas.height = Math.round(h * dpr)
     canvas.style.height = `${h}px`
@@ -50,14 +53,14 @@ function tally(root: HTMLElement, reduced: boolean): Cleanup {
       const r = Math.floor(g / cols)
       const ox = c * (gw + gap) + 2
       const oy = r * (gh + gap) + 2
-      const spot = g < WOMEN
       const step = (gw - 4) / 4
       for (let k = 0; k < 4; k++) {
         const x = ox + k * step + (rnd() - 0.5) * 1.4
-        strokes.push({ x0: x + (rnd() - 0.5) * 1.2, y0: oy + rnd() * 2, x1: x + (rnd() - 0.5) * 2.2, y1: oy + gh - rnd() * 2.5, spot })
+        strokes.push({ x0: x + (rnd() - 0.5) * 1.2, y0: oy + rnd() * 2, x1: x + (rnd() - 0.5) * 2.2, y1: oy + gh - rnd() * 2.5, spot: strokes.length < WOMEN })
       }
-      strokes.push({ x0: ox - 2 + rnd() * 1.5, y0: oy + gh * (0.72 + rnd() * 0.1), x1: ox + gw + rnd() * 2, y1: oy + gh * (0.18 + rnd() * 0.12), spot })
+      strokes.push({ x0: ox - 2 + rnd() * 1.5, y0: oy + gh * (0.72 + rnd() * 0.1), x1: ox + gw + rnd() * 2, y1: oy + gh * (0.18 + rnd() * 0.12), spot: strokes.length < WOMEN })
     }
+    strokes.length = MARKS
     draw()
   }
   const draw = () => {
@@ -308,13 +311,10 @@ function lineup(root: HTMLElement, reduced: boolean, lite = false): Cleanup | vo
   if (!fine) stage.addEventListener('click', onTap)
   sec.classList.toggle('lineup--fine', fine)
 
-  let visible = false
-  const io = new IntersectionObserver(([e]) => (visible = e.isIntersecting))
-  io.observe(stage)
   let lastZoom = -1
   let lastTip = ''
   const tick = () => {
-    if (!visible || !scene) return
+    if (!scene) return
     head.style.opacity = String(st.head)
     reveal.style.opacity = String(st.reveal)
     reveal.style.transform = `translate(-50%, ${(1 - st.reveal) * 12}px)`
@@ -347,7 +347,7 @@ function lineup(root: HTMLElement, reduced: boolean, lite = false): Cleanup | vo
     const below = lp.on ? size / 2 + 12 : 18
     tip.style.transform = `translate(calc(${lp.x}px - 50%), ${lp.y + below}px)`
   }
-  gsap.ticker.add(tick)
+  const leaveStage = onStage(stage, tick)
 
   let dead = false
   const fail = () => {
@@ -374,8 +374,7 @@ function lineup(root: HTMLElement, reduced: boolean, lite = false): Cleanup | vo
   return () => {
     cancelNear()
     dead = true
-    gsap.ticker.remove(tick)
-    io.disconnect()
+    leaveStage()
     window.clearTimeout(tapTimer)
     stage.removeEventListener('pointermove', onMove)
     stage.removeEventListener('pointerleave', onLeave)
@@ -432,11 +431,12 @@ function credits(root: HTMLElement, reduced: boolean) {
     return
   }
   const hh = $(sec, '.demo__hh')
-  const o = { h: 30 }
+  // The dial runs through the last six hours of the event.
+  const o = { h: EVENT_HOURS - 6 }
   gsap
     .timeline({ scrollTrigger: { trigger: sec, start: 'top 75%', end: 'top 10%', scrub: 0.6 } })
     .fromTo(arc, { strokeDashoffset: 1 }, { strokeDashoffset: 0, ease: 'none' }, 0)
-    .to(o, { h: 36, ease: 'none', onUpdate: () => (hh.textContent = String(Math.round(o.h))) }, 0)
+    .to(o, { h: EVENT_HOURS, ease: 'none', onUpdate: () => (hh.textContent = String(Math.round(o.h))) }, 0)
     .from($$(sec, '.demo__tick'), { opacity: 0.08, stagger: 0.01, ease: 'none' }, 0)
   // The roll: each credit rises out of the dark and fades as it leaves, like a film's end titles.
   $$(sec, '.endroll__head, .endroll__row, .endroll__end').forEach((el) => {
