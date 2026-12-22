@@ -4,7 +4,7 @@ All files are white silhouettes on transparent backgrounds, trimmed, made by ren
 
 | File | Source | Licence of the source file |
 |---|---|---|
-| google.webp, youtube.webp, physics-wallah.webp, geeksforgeeks.webp | `public/brand-logos/` (already in this repo), trimmed | as supplied |
+| google.webp, youtube.webp, physics-wallah.webp, geeksforgeeks.webp | `../brand-logos/` (already in this repo), trimmed | as supplied |
 | amazon.webp | Wikimedia Commons, File:Amazon_logo.svg | Public domain (text logo) |
 | accenture.webp | Wikimedia Commons, File:Accenture_logo.svg | Public domain (text logo) |
 | redbull.webp | Wikimedia Commons, File:Logo_of_Red_bull.svg | Public domain (text logo) |

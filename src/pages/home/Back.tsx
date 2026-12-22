@@ -1,10 +1,14 @@
-import { Fragment, useMemo } from 'react'
+import { Fragment, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Button } from '../../components/ui/Button'
 import { Floorplan } from '../../components/ui/Floorplan'
 import { InkPhoto } from '../../components/ui/InkPhoto'
 import { LiveCount } from '../../components/ui/LiveCount'
-import { CALL_SHEET, DELHI, EVENTS, EVENT_CITIES, EVENT_TOTALS, HEADLINE, LINEUP, LINEUP_TOTAL, PROOF_EVENTS, SOCIALS, SPONSOR_OUTCOMES, TEAM, daysToDelhi, photo } from '../../data/site'
+import {
+  CALL_SHEET, CITIES_LABEL, CITY_COUNT, CONTACT, DELHI, EVENTS, EVENT_HOURS, EVENT_TOTALS, HEADLINE, LINEUP, LINEUP_TOTAL, METROS, PROOF_EVENTS,
+  PUNE, PUNE_DETAILS, PUNE_EVENT, PUNE_SCHEDULE, SOCIALS, SPONSOR_OUTCOMES, TEAM, clockLabel, daysToDelhi, photo, wallTime,
+} from '../../data/site'
+import { CHAPTER, NIGHT_HOUR, kicker, type Chapter } from './chapters'
 
 /**
  * The second half of the home page is printed matter from the weekend, in the same ink, paper
@@ -14,14 +18,25 @@ import { CALL_SHEET, DELHI, EVENTS, EVENT_CITIES, EVENT_TOTALS, HEADLINE, LINEUP
 
 const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI']
 const pad2 = (n: number) => String(n).padStart(2, '0')
+/** Throws at module load, so data that no longer fits the page fails the build instead of shipping a gap. */
+function fail(problem: string): never {
+  throw new Error(`src/pages/home/Back.tsx: ${problem}`)
+}
+if (PROOF_EVENTS.length > ROMAN.length) fail(`${PROOF_EVENTS.length} proof plates, but only ${ROMAN.length} plate numerals`)
 
-const CITY_COUNTS = (() => {
+/** In-person events per place, with the six Delhi NCR areas counted once as 'Delhi NCR' (each event's metro). */
+const PLACE_COUNTS = (() => {
   const n: Record<string, number> = {}
   EVENTS.forEach((e) => {
-    if (e.city && e.city !== 'Online') n[e.city] = (n[e.city] || 0) + 1
+    if (e.metro && e.metro !== 'Online') n[e.metro] = (n[e.metro] || 0) + 1
   })
   return Object.entries(n).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
 })()
+// The ledger says CITY_COUNT cities; the list of places under it must be the same places.
+if (PLACE_COUNTS.length !== CITY_COUNT) fail(`"Where the ink went" lists ${PLACE_COUNTS.length} places, but CITY_COUNT is ${CITY_COUNT}`)
+
+/** The year of the earliest dated event in the archive: 'since 2024'. */
+const FIRST_YEAR = Math.min(...EVENTS.map((e) => Number(e.year)).filter((y) => y > 0))
 
 const FORMAT_ROWS = (() => {
   const n: Record<string, number> = {}
@@ -54,35 +69,42 @@ export function TornEdge({ seed = 1 }: { seed?: number }) {
   )
 }
 
-function Masthead({ no, name, time }: { no: string; name: string; time: string }) {
+/** A section's masthead: its chapter number, a name and its time on the story clock. */
+function Masthead({ c, name = c.name }: { c: Chapter; name?: string }) {
   return (
     <header className="pmast">
-      <span className="mono">No. {no}</span>
+      <span className="mono">No. {c.no}</span>
       <span className="mono pmast__name">{name}</span>
-      <span className="mono">{time}</span>
+      <span className="mono">{clockLabel(c.hour)}</span>
     </header>
   )
 }
 
 /* ---------------------------------------------------------------- 03 the tally */
+/** The tally figure: one hand-drawn mark for every ten builders (backFx.ts draws them), the women's share first, in red. */
+const MARKS = HEADLINE.participantsFloor / 10
+const WOMEN_PCT = Number.parseInt(HEADLINE.womenShareLabel, 10)
+if (!Number.isFinite(WOMEN_PCT)) fail(`HEADLINE.womenShareLabel "${HEADLINE.womenShareLabel}" is not a percentage`)
+const TALLY_LABEL = `${MARKS.toLocaleString('en-IN')} hand-drawn tally marks, one for every ten of our ${HEADLINE.participantsLabel} builders. The first ${HEADLINE.womenShareLabel} of the marks, for women, are drawn in red.`
+
 export function Tally() {
   const ledger: Array<[string, string]> = [
     ['Participants', HEADLINE.participantsLabel],
     ['Events', HEADLINE.eventsLabel],
-    ['Cities', String(EVENT_CITIES.length)],
+    ['Cities', String(CITY_COUNT)],
     ['Women among builders', HEADLINE.womenShareLabel],
   ]
   return (
-    <section className="tally theme-paper" data-theme="paper" data-chapter="Headcount" data-hour="6" aria-labelledby="tally-title">
+    <section className="tally theme-paper" data-theme="paper" data-chapter={CHAPTER.headcount.name} data-hour={CHAPTER.headcount.hour} aria-labelledby="tally-title">
       <div className="wrap">
-        <Masthead no="03" name="The tally" time="T+06:00 · Sat 15:00" />
+        <Masthead c={CHAPTER.headcount} name="The tally" />
         <div className="prule" data-fx="rule" />
         <div className="tally__grid">
           <div className="tally__lead">
             <h2 id="tally-title" className="tally__title display" data-fx="lines">
               We kept <em className="serif">count.</em>
             </h2>
-            <LiveCount value={HEADLINE.registrations} label="Registrations across Genesis and partner events" />
+            <LiveCount value={HEADLINE.registrationsFloor} label={HEADLINE.registrationsNote} />
           </div>
           <div className="ledger">
             <p className="ledger__head mono">Ledger · to date</p>
@@ -95,23 +117,23 @@ export function Tally() {
                 </div>
               ))}
             </dl>
-            <p className="ledger__note serif">Counted, not estimated. Figures as of November 2026.</p>
+            <p className="ledger__note serif">From our event records, as of {HEADLINE.asOf}.</p>
           </div>
         </div>
         <figure className="tallyfig">
-          <canvas className="tallyfig__canvas" role="img" aria-label="Two thousand hand-drawn tally marks, one for every ten builders: more than 20,000 builders. The first 35 percent of the marks, for women, are drawn in red." />
+          <canvas className="tallyfig__canvas" role="img" aria-label={TALLY_LABEL} />
           <figcaption className="tallyfig__cap">
             <span className="mono">Fig. 1</span>
             <span className="serif">Each mark is ten builders.</span>
             <span className="mono">
-              <i className="sw sw--spot" /> Women · 35% <i className="sw" /> Men · 65%
+              <i className="sw sw--spot" /> Women · {HEADLINE.womenShareLabel} <i className="sw" /> Men · {100 - WOMEN_PCT}%
             </span>
           </figcaption>
         </figure>
         <div className="where">
           <h3 className="where__head mono">Where the ink went · events by city</h3>
           <ol className="where__list">
-            {CITY_COUNTS.map(([c, n]) => (
+            {PLACE_COUNTS.map(([c, n]) => (
               <li key={c}>
                 <span>{c}</span>
                 <span className="where__dots" aria-hidden="true" />
@@ -156,20 +178,20 @@ function North() {
 
 export function Plates() {
   return (
-    <section className="plates theme-paper" data-theme="paper" data-chapter="Rooms" data-hour="12" aria-labelledby="plates-title">
+    <section className="plates theme-paper" data-theme="paper" data-chapter={CHAPTER.rooms.name} data-hour={CHAPTER.rooms.hour} aria-labelledby="plates-title">
       <div className="plates__track">
         <div className="plates__intro">
-          <Masthead no="04" name="Rooms" time="T+12:00 · Sat 21:00" />
+          <Masthead c={CHAPTER.rooms} />
           <h2 id="plates-title" className="plates__title display" data-fx="lines">
             Rooms nobody <em className="serif">expected.</em>
           </h2>
-          <p className="lead">Lecture halls, labs, a Google office. Genesis was Event Partner in each; every room was run by its own organisers.</p>
+          <p className="lead">Lecture halls, labs, a Google office. Each plate is stamped with the role Genesis played there.</p>
           <p className="plates__hint mono" aria-hidden="true">
-            Plates I–IV, keep scrolling →
+            Plates I–{ROMAN[PROOF_EVENTS.length - 1]}, keep scrolling →
           </p>
         </div>
         {PROOF_EVENTS.map((p, i) => (
-          <article key={p.name} className="plate">
+          <article key={p.id} className="plate">
             <div className="plate__frame">
               <header className="plate__top mono">
                 <span>Plate {ROMAN[i]}</span>
@@ -183,9 +205,11 @@ export function Plates() {
               <div className="plate__cart">
                 <h3 className="plate__name display">{p.name}</h3>
                 <p className="plate__venue serif">{p.venue}</p>
-                <p className="plate__fact mono">{p.fact}</p>
+                {p.date && <p className="plate__date mono">{p.date}</p>}
+                {p.fact && <p className="plate__fact mono">{p.fact}</p>}
               </div>
-              <span className="stamp mono" aria-label={`Genesis role: ${p.roleLabel}`}>
+              <span className="stamp mono">
+                <span className="sr-only">Genesis role: </span>
                 {p.roleLabel}
               </span>
             </div>
@@ -202,7 +226,7 @@ export function Plates() {
               <span className="serif"> rooms so far</span>
             </p>
             <p className="plate__fact mono">
-              {EVENT_CITIES.length} cities · {EVENT_TOTALS.hackathons} hackathons · open the archive →
+              {CITY_COUNT} cities · {EVENT_TOTALS.hackathons} hackathons · open the archive →
             </p>
           </div>
         </Link>

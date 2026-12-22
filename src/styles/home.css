@@ -5,7 +5,8 @@
 
 /* ---- hero ---- */
 .hero { min-height: 100svh; overflow: clip; display: flex; z-index: 1; }
-.hero__hours { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(12, 1fr); pointer-events: none; padding-inline: var(--gutter); }
+/* One column per gap between hour marks (--cols, set from EVENT_HOURS in Home.tsx); the last mark sits on the right edge. */
+.hero__hours { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(var(--cols, 8), 1fr); pointer-events: none; padding-inline: var(--gutter); }
 .hero__hour { position: relative; border-left: 1px solid var(--line); }
 .hero__hour:last-child { position: absolute; right: var(--gutter); top: 0; bottom: 0; }
 .hero__hour i { position: absolute; top: calc(var(--header-h) + 0.5rem); left: 0.4rem; font-size: 0.65rem; font-style: normal; color: var(--fg-3); }
@@ -37,8 +38,9 @@
   .hero__lead, .hero__actions { grid-column: 1 / -1; justify-content: flex-start; }
   .hero__line--2 { padding-left: 8%; }
   .hero__meta span:nth-child(2) { display: none; }
-  .hero__hours { grid-template-columns: repeat(6, 1fr); }
-  .hero__hour:nth-child(n + 7):not(:last-child) { display: none; }
+  /* Phones: every other mark, so the ruler still runs from hour zero to the end at even steps. */
+  .hero__hours { grid-template-columns: repeat(var(--cols-sm, 4), 1fr); }
+  .hero__hour:nth-child(even):not(:last-child) { display: none; }
 }
 
 
@@ -222,30 +224,32 @@
 .hero--lite .hero__field { display: none; }
 .npanel { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 
-/* ---- Sponsors strip, right under the hero: one quiet line of logos on ink ---- */
+/* ---- Sponsors strip, right under the hero: one quiet line of names on ink (names only, no logos) ---- */
 .spons { position: relative; z-index: 1; padding: clamp(2.2rem, 5vw, 3.4rem) 0 clamp(2.6rem, 6vw, 4rem); }
 .spons__head { display: flex; justify-content: space-between; align-items: baseline; gap: 0.6rem 1.5rem; flex-wrap: wrap; margin-bottom: clamp(1.4rem, 3.2vw, 2.4rem); }
 .spons__title { font-size: 0.72rem; font-weight: 500; color: var(--vermilion); }
 .spons__note { color: rgba(242, 238, 230, 0.6); }
 .spons__window { overflow: hidden; -webkit-mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent); mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent); }
-.spons__track { display: flex; width: max-content; animation: spons-loop 46s linear infinite; }
+.spons__track { display: flex; width: max-content; animation: spons-loop 120s linear infinite; }
 .spons__window:hover .spons__track { animation-play-state: paused; }
-.spons__set { display: flex; align-items: center; flex-shrink: 0; gap: clamp(2.8rem, 6vw, 5.5rem); padding-right: clamp(2.8rem, 6vw, 5.5rem); }
-.spons__item { display: flex; align-items: center; }
-.spons__logo {
-  --logo: clamp(32px, 3.6vw, 50px);
-  display: block; height: calc(var(--logo) * var(--h)); width: calc(var(--logo) * var(--h) * var(--ar));
-  background-color: var(--paper); opacity: 0.78; transition: opacity 250ms, background-color 250ms;
-  -webkit-mask: var(--src) center / contain no-repeat; mask: var(--src) center / contain no-repeat;
+.spons__set { --spons-gap: clamp(1.4rem, 3vw, 2.6rem); display: flex; align-items: center; flex-shrink: 0; gap: var(--spons-gap); padding-right: var(--spons-gap); }
+/* Each name is followed by a small vermilion dot, so the loop reads name, dot, name with no seam. */
+.spons__item {
+  display: flex; align-items: center; gap: var(--spons-gap); white-space: nowrap;
+  font-size: clamp(1.3rem, 2.3vw, 2.1rem); font-weight: 600; font-stretch: 80%; letter-spacing: -0.02em; line-height: 1;
+  color: var(--paper); opacity: 0.78; transition: opacity 250ms, color 250ms;
 }
-.spons__item:hover .spons__logo { opacity: 1; background-color: var(--vermilion); }
+.spons__item::after { content: ''; width: 0.22em; height: 0.22em; border-radius: 50%; background: var(--vermilion); opacity: 0.85; }
+.spons__item:hover { opacity: 1; color: var(--vermilion); }
 @keyframes spons-loop { to { transform: translateX(-50%); } }
-/* Reduced motion: a still, centred wall with each logo once. */
+/* Reduced motion: a still, centred wall with each name once. */
 :root[data-motion='reduced'] .spons__track { animation: none; width: auto; }
 :root[data-motion='reduced'] .spons__set[aria-hidden] { display: none; }
-:root[data-motion='reduced'] .spons__set { flex-wrap: wrap; justify-content: center; padding: 0 var(--gutter); row-gap: 2rem; }
+:root[data-motion='reduced'] .spons__set { flex-wrap: wrap; justify-content: center; padding: 0 var(--gutter); row-gap: 1.1rem; }
+:root[data-motion='reduced'] .spons__item:last-child::after { display: none; }
 @media (prefers-reduced-motion: reduce) {
   :root:not([data-motion='full']) .spons__track { animation: none; width: auto; }
   :root:not([data-motion='full']) .spons__set[aria-hidden] { display: none; }
-  :root:not([data-motion='full']) .spons__set { flex-wrap: wrap; justify-content: center; padding: 0 var(--gutter); row-gap: 2rem; }
+  :root:not([data-motion='full']) .spons__set { flex-wrap: wrap; justify-content: center; padding: 0 var(--gutter); row-gap: 1.1rem; }
+  :root:not([data-motion='full']) .spons__item:last-child::after { display: none; }
 }

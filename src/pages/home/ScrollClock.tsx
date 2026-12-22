@@ -1,25 +1,18 @@
 import { useEffect, useRef, useState } from 'react'
 import { ScrollTrigger } from '../../lib/motion'
 import { getLenis, scrollToY } from '../../lib/scroll'
+import { EVENT_HOURS, clockStamp, wallTime } from '../../data/site'
+import { CHAPTERS } from './chapters'
 
 type Chapter = { el: HTMLElement; label: string; hour: number; top: number }
 
 const pad = (n: number) => String(Math.floor(n)).padStart(2, '0')
 
-/** Hour on the story clock → the wall-clock time at the event (Saturday 09:00 is hour zero). */
-function wall(hour: number) {
-  const total = 9 * 60 + Math.round(hour * 60)
-  const day = total >= 24 * 60 ? 'Sun' : 'Sat'
-  const m = total % (24 * 60)
-  const h = Math.floor(m / 60)
-  const ampm = h >= 12 ? 'p.m.' : 'a.m.'
-  const h12 = h % 12 === 0 ? 12 : h % 12
-  return `${day} ${pad(h12)}:${pad(m % 60)} ${ampm}`
-}
-
 /**
- * The home page is one 36-hour hackathon. This readout is the narrator: it turns scroll
- * position into story time, names the chapter, and doubles as chapter navigation.
+ * The home page is one hackathon weekend on the story clock (EVENT_HOURS long, hour zero at
+ * Saturday 09:00 IST; the chapters and their hours are in chapters.ts). This readout is the
+ * narrator: it turns scroll position into story time, names the chapter, and doubles as chapter
+ * navigation. Times are 24-hour, like every other stamp on the site.
  */
 export function ScrollClock() {
   const [chapters, setChapters] = useState<Array<{ label: string; hour: number }>>([])
@@ -53,10 +46,9 @@ export function ScrollClock() {
       const b = L[i + 1]
       const frac = b ? Math.min(1, Math.max(0, (y - a.top) / (b.top - a.top))) : 1
       const hour = b ? a.hour + frac * (b.hour - a.hour) : a.hour
-      const minutes = Math.round(hour * 60)
-      if (stamp.current) stamp.current.textContent = `T+${pad(minutes / 60)}:${pad(minutes % 60)}`
-      if (time.current) time.current.textContent = wall(hour)
-      if (bar.current) bar.current.style.transform = `scaleY(${hour / 36})`
+      if (stamp.current) stamp.current.textContent = clockStamp(hour)
+      if (time.current) time.current.textContent = wallTime(hour)
+      if (bar.current) bar.current.style.transform = `scaleY(${hour / EVENT_HOURS})`
       if (i !== last) {
         last = i
         setActive(i)
@@ -103,11 +95,11 @@ export function ScrollClock() {
       </span>
       <div className="clock__read">
         <span ref={stamp} className="clock__stamp mono" aria-hidden="true">
-          T+00:00
+          {clockStamp(0)}
         </span>
-        <span className="clock__chapter">{chapters[active]?.label ?? 'Hour zero'}</span>
+        <span className="clock__chapter">{chapters[active]?.label ?? CHAPTERS[0].name}</span>
         <span ref={time} className="clock__time mono" aria-hidden="true">
-          Sat 09:00 a.m.
+          {wallTime(0)}
         </span>
       </div>
       <nav className="clock__nav" aria-label="Chapters">
