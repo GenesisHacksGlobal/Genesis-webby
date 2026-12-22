@@ -31,9 +31,11 @@ if (typeof window !== 'undefined') {
 /**
  * True when the visitor asked for less motion: the site toggle if they used it, otherwise
  * the OS setting (prefers-reduced-motion), read live so an OS change applies at once.
+ * The server render answers false, the default most visitors have, so the pre-rendered HTML
+ * matches their first client render. Effects never run on the server, so nothing animates there.
  */
 export function isReduced(): boolean {
-  if (typeof window === 'undefined') return true
+  if (typeof window === 'undefined') return false
   const mode = document.documentElement.dataset.motion
   if (mode === 'reduced') return true
   if (mode === 'full') return false

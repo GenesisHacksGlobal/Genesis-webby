@@ -1,0 +1,16 @@
+/*
+ * The first-paint cover. public/motion-pref.js sets html.intro before anything paints; the pre-rendered
+ * page would otherwise flash before the intro mounts. Preloader.tsx removes the class when it takes over.
+ * The fade is the safety net: it clears the page without JavaScript if the app is slow or fails to load.
+ */
+html.intro body::before {
+  content: ''; position: fixed; inset: 0; z-index: 94; background: var(--ink);
+  animation: pre-cover-out 0.4s ease-out 2.5s forwards;
+}
+@keyframes pre-cover-out { to { opacity: 0; visibility: hidden; } }
+
+/* The scrollbar's space is outside the cover; it takes the page background, so match it. */
+html.intro, html:has(.pre) { background: var(--ink); }
+
+/* Extends the .pre rules in styles/layout.css: the clock shows hours and minutes. */
+.pre__num { font-size: clamp(6rem, 27vw, 24rem); letter-spacing: 0; font-variant-numeric: tabular-nums; }
