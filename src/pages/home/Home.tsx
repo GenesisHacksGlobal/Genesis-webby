@@ -100,7 +100,7 @@ function Manifesto() {
         <div className="mani__top mono">
           <span>{namedStamp(CHAPTER.words)}</span>
           <span>
-            Viewpoint <b className="mani__vp">—</b> / 03
+            Viewpoint <b className="mani__vp">—</b> / 0{WORDS.length}
           </span>
         </div>
         <p className="mani__intro">

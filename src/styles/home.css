@@ -41,6 +41,8 @@
   /* Phones: every other mark, so the ruler still runs from hour zero to the end at even steps. */
   .hero__hours { grid-template-columns: repeat(var(--cols-sm, 4), 1fr); }
   .hero__hour:nth-child(even):not(:last-child) { display: none; }
+  /* The gutter is too narrow for the last figure, so it sits inside its line. */
+  .hero__hour:last-child i { left: auto; right: 0.4rem; }
 }
 
 
@@ -78,6 +80,11 @@
 .hero.has-3d .hero__field { z-index: 1; }
 @media (max-width: 860px) { .hero.has-3d .hero__field { opacity: 1; } }
 
+/* Phones: the Delhi button carries the event's name and its date, so both buttons are set to fit the column. */
+@media (max-width: 480px) {
+  .hero__actions .btn { gap: 0.5rem; padding-left: 1.1rem; font-size: clamp(0.7rem, 3.6vw, 0.94rem); }
+}
+
 /* ===================== THE NOVEL ===================== */
 .novel { position: relative; z-index: 1; background: var(--paper); color: var(--ink); padding-block: var(--section); }
 .novel__bar { display: flex; align-items: center; gap: 1.5rem; margin-bottom: 2rem; }
@@ -99,7 +106,9 @@
 .npanel--b.npage--night, .npage--night .npanel--b { position: absolute; right: 34px; bottom: 34px; width: min(34%, 380px); aspect-ratio: 4 / 3; border: 8px solid var(--ink); z-index: 2; box-shadow: 10px 10px 0 var(--vermilion); }
 .npanel__frame { --r: 0%; --x: 50%; --y: 50%; position: absolute; inset: 0; overflow: hidden; }
 .npanel__frame img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; user-select: none; -webkit-user-drag: none; }
-.npanel__photo { clip-path: circle(var(--r) at var(--x) var(--y)); }
+/* The colour photo is not displayed, so a lazy image is not downloaded, until its panel is developed. */
+.npanel__photo { display: none; clip-path: circle(var(--r) at var(--x) var(--y)); transition: display 800ms allow-discrete; }
+.npanel.is-developed .npanel__photo { display: block; }
 .ncap {
   position: absolute; z-index: 3; max-width: min(28ch, 70%); padding: 0.7rem 0.85rem; background: var(--paper); color: var(--ink);
   border: 2px solid var(--ink); box-shadow: 5px 5px 0 var(--ink); transform: rotate(var(--tilt, 0deg));
@@ -115,7 +124,8 @@
 .nhold[aria-pressed='true'] { background: var(--ink); animation: none; }
 .nhold[aria-pressed='true'] span::after { content: ' ✓'; }
 @keyframes holdpulse { 0% { box-shadow: 0 0 0 0 rgba(226, 59, 39, 0.45); } 70% { box-shadow: 0 0 0 18px rgba(226, 59, 39, 0); } 100% { box-shadow: 0 0 0 0 rgba(226, 59, 39, 0); } }
-.npanel.is-developed .ncap { opacity: 0.25; transition: opacity 300ms; }
+/* While a panel is held its captions step back. On phones and with reduced motion every panel is already developed, so there they stay readable. */
+.novel--live .npanel.is-developed .ncap { opacity: 0.25; transition: opacity 300ms; }
 .nend { position: relative; display: flex; flex-direction: column; justify-content: flex-end; gap: 1.25rem; padding: clamp(1.25rem, 2.5vw, 2rem); background: var(--vermilion); color: var(--paper); --fg: var(--paper); --bg: var(--vermilion); --line-strong: rgba(242, 238, 230, 0.6); --accent: var(--ink); --accent-fg: var(--paper); }
 .nend__title { font-size: var(--step-4); text-transform: uppercase; font-stretch: 75%; }
 .nend__title em { text-transform: none; }
@@ -134,12 +144,16 @@
 @media (max-width: 760px) {
   .npage--doors .npage__grid { grid-template-columns: 1fr 1fr; grid-template-areas: 'a a' 'b c'; }
   .npage--rounds .npage__grid { grid-template-columns: 1fr 1fr; grid-template-areas: 'b b' 'a c'; }
-  .npage--demo .npage__grid { grid-template-columns: 1fr; grid-template-areas: 'a' 'b'; }
+  /* The closing panel is as tall as its words; in a fixed row they ran up over the photograph. */
+  .npage--demo .npage__grid { grid-template-columns: 1fr; grid-template-rows: clamp(220px, 30vw, 420px) auto; grid-template-areas: 'a' 'b'; }
   .novel--live .npage--doors .npage__grid, .novel--live .npage--rounds .npage__grid { grid-template-rows: 1.5fr 1fr; }
   .novel--live .npage--demo .npage__grid { grid-template-rows: 1fr auto; }
   .npage--night .npanel--b { width: 52%; right: 18px; bottom: 18px; border-width: 5px; }
   .ncap { font-size: 0.66rem; max-width: 80%; padding: 0.5rem 0.6rem; }
   .nhold { width: 66px; height: 66px; right: 12px; bottom: 12px; font-size: 0.62rem; }
+  /* The HOLD button must not cover a caption: a caption beside it is narrower, and on the night plate it moves to the free corner. */
+  .npanel.is-focus .ncap--bl { max-width: calc(100% - 108px); }
+  .npage--night .nhold { right: auto; left: 12px; }
   .npage__title { font-size: var(--step-2); }
 }
 
@@ -161,6 +175,8 @@
 .novel--press .npage__grid { background: transparent; padding: 0; gap: 16px; }
 .novel--press .npanel { background: transparent; }
 .novel--press .npanel__frame img { opacity: 0; }
+/* The press develops the photo from its own texture, so the DOM copy is never needed. */
+.novel--press .npanel.is-developed .npanel__photo { display: none; }
 .novel--press .npage--night .npanel--b { border: 0; box-shadow: none; }
 
 /* ---- title card ---- */
