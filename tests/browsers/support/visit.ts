@@ -17,18 +17,17 @@ export const READABLE = 0.4
  * has to be readable at all times.
  */
 export const STAGES = [
+  '.hero__foot', // the last lines of the hero, which fade as it scrolls away
   '.mani__item', // the captions of the word sculpture, one per camera angle
   '.npage', // the story plates, stacked and turned
   '.plate .stamp', // the role stamps, which land when a plate arrives
   '.paper', // the newspaper, which spins up out of the dark
   '.ticket', // the ticket, which rises out of its fold
   '.endroll__head, .endroll__row, .endroll__end', // the film credits, which rise, hold and fade
-  '.clock', // the fixed story clock, which steps aside for the text under it
 ].join(', ')
 
 export type Visit = {
   status: number
-  headers: Record<string, string>
   /** The HTML as served, before any script ran. */
   html: string
   /** Script errors, console errors and files that failed to load, so far. */
@@ -42,7 +41,7 @@ type Options = {
   reducedMotion?: boolean
   /** Let the intro play, as on the first page of a session. */
   intro?: boolean
-  /** Scroll-driven stages the hidden-text check knows (STAGES). None by default. */
+  /** Scroll-driven scenes the hidden-text check knows (STAGES). None by default. */
   stages?: string
 }
 
@@ -61,9 +60,7 @@ export async function visit(page: Page, path: string, { reducedMotion = false, i
   })
   page.on('request', (r) => requests.push(new URL(r.url()).pathname))
 
-  // Vercel Analytics loads from /_vercel, which only exists on Vercel. Answering it here keeps a
-  // local run free of that 404, and keeps test visits out of the site's real visitor numbers.
-  await page.route('**/_vercel/**', (r) => r.fulfill({ status: 200, contentType: 'text/javascript', body: '' }))
+  await withoutAnalytics(page)
   await page.emulateMedia({ reducedMotion: reducedMotion ? 'reduce' : 'no-preference' })
   await page.addInitScript(toolkit, { readable: READABLE, stages } satisfies ToolkitOptions)
   if (!intro) await page.addInitScript(() => sessionStorage.setItem('gh-intro', '1'))
@@ -72,13 +69,21 @@ export async function visit(page: Page, path: string, { reducedMotion = false, i
   if (!response) throw new Error(`${path}: no response`)
   const html = await response.text()
   await settle(page)
-  return { status: response.status(), headers: await response.allHeaders(), html, errors, requests }
+  return { status: response.status(), html, errors, requests }
 }
 
-/** Waits until the page has stopped loading, its fonts are in and no intro covers it. */
+/**
+ * Vercel Analytics loads from /_vercel, which only exists on Vercel. Answering it here keeps a local
+ * run free of that 404, and keeps test visits out of the site's real visitor numbers.
+ */
+export const withoutAnalytics = (page: Page) => page.route('**/_vercel/**', (r) => r.fulfill({ status: 200, contentType: 'text/javascript', body: '' }))
+
+/** Waits until the page has stopped loading, its fonts are in, its scripts run it and no intro covers it. */
 export async function settle(page: Page) {
   await page.waitForLoadState('networkidle')
   await page.evaluate(() => document.fonts.ready.then(() => undefined))
+  // React marks every element it looks after. Until then the page is only the HTML as served.
+  await page.waitForFunction(() => Object.keys(document.querySelector('main') ?? {}).some((key) => key.startsWith('__react')))
   await expect(page.locator('.pre').first(), 'the intro has cleared').toBeHidden()
   await expect(page.locator('body'), 'scrolling is unlocked').not.toHaveClass(/is-locked/)
 }
@@ -99,7 +104,7 @@ export async function photos(page: Page) {
  * Runs an in-page check until it finds nothing, for up to `patience` ms, and returns its last result.
  * Reveals run for up to about 1.4 s and counters for 2.2 s, so what is left after 4 s is left for good.
  */
-export async function eventually(page: Page, check: 'removed' | 'hidden' | 'masked' | 'counting' | 'markup', patience = 4000): Promise<string[]> {
+export async function eventually(page: Page, check: 'removed' | 'hidden' | 'masked' | 'counting' | 'skipped' | 'markup', patience = 4000): Promise<string[]> {
   const until = Date.now() + patience
   for (;;) {
     const found = await page.evaluate((name) => window.suite[name](), check)
