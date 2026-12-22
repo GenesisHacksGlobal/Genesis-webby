@@ -141,6 +141,7 @@ export const Curtain = forwardRef<CurtainHandle>(function Curtain(_, ref) {
   }))
 
   return (
+    // The words come from the destination's entry in routes.ts each time it covers.
     <div ref={root} className="curtain" aria-hidden="true">
       <div ref={accent} className="curtain__panel curtain__panel--accent">
         <svg className="curtain__edge curtain__edge--top" viewBox="0 0 100 100" preserveAspectRatio="none">
@@ -152,18 +153,12 @@ export const Curtain = forwardRef<CurtainHandle>(function Curtain(_, ref) {
           <path ref={topEdge} d={lip(1, 3)} />
         </svg>
         <div className="curtain__content">
-          <span ref={stamp} className="curtain__stamp mono">
-            T+00:00
+          <span ref={stamp} className="curtain__stamp mono" />
+          <span className="curtain__mask">
+            <span ref={label} className="curtain__label display" />
           </span>
           <span className="curtain__mask">
-            <span ref={label} className="curtain__label display">
-              Genesis
-            </span>
-          </span>
-          <span className="curtain__mask">
-            <span ref={line} className="curtain__line serif">
-              Doors open.
-            </span>
+            <span ref={line} className="curtain__line serif" />
           </span>
           <span ref={bar} className="curtain__bar" />
         </div>
