@@ -50,7 +50,12 @@ export function Preloader() {
     if (!on) return
     lockScroll(true)
     const clock = { h: 0 }
-    const tl = gsap.timeline({ onComplete: () => setOn(false) })
+    const tl = gsap.timeline({
+      onComplete: () => {
+        lockScroll(false)
+        setOn(false)
+      },
+    })
     tl.from('.pre__mono', { opacity: 0, y: 12, duration: 0.4, stagger: 0.05, ease: 'expo.out' }, 0)
       .to(clock, {
         h: EVENT_HOURS,
@@ -71,14 +76,14 @@ export function Preloader() {
     }
     window.addEventListener('keydown', skip)
     window.addEventListener('pointerdown', skip)
-    // Runs when the timeline ends (on goes false) and on unmount, so the page is always given back.
+    // If the app unmounts mid-intro, the page is still given back.
     return () => {
       window.removeEventListener('keydown', skip)
       window.removeEventListener('pointerdown', skip)
-      const cut = tl.progress() < 1
+      if (tl.progress() === 1) return
       tl.kill()
       lockScroll(false)
-      if (cut) markRevealed()
+      markRevealed()
     }
   }, [on])
 

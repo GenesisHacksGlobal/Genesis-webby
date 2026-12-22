@@ -9,5 +9,8 @@ html.intro body::before {
 }
 @keyframes pre-cover-out { to { opacity: 0; visibility: hidden; } }
 
+/* The scrollbar's space is outside the cover; it takes the page background, so match it. */
+html.intro, html:has(.pre) { background: var(--ink); }
+
 /* Extends the .pre rules in styles/layout.css: the clock shows hours and minutes. */
-.pre__num { font-size: clamp(6rem, 27vw, 24rem); font-variant-numeric: tabular-nums; }
+.pre__num { font-size: clamp(6rem, 27vw, 24rem); letter-spacing: 0; font-variant-numeric: tabular-nums; }
