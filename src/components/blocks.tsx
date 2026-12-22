@@ -1,7 +1,10 @@
 import { Link } from 'react-router-dom'
-import { EVENTS, EVENT_CITIES, EVENT_TOTALS, HEADLINE, LINEUP, LINEUP_TOTAL, PARTNER_PACKAGES, PARTNER_STEPS, PROOF_EVENTS, PROSPECTUS_URL, SPONSOR_OUTCOMES, SPONSOR_QUOTES } from '../data/site'
+import { CITIES_LABEL, DELHI, EVENTS, EVENT_TOTALS, HEADLINE, LINEUP, LINEUP_TOTAL, PARTNER_PACKAGES, PARTNER_STEPS, PROOF_EVENTS, PROSPECTUS_URL, SPONSOR_OUTCOMES, SPONSOR_QUOTES } from '../data/site'
 import { gsap } from '../lib/motion'
 import { Tag } from './ui/Bits'
+
+/** 3 → '03': ordinals and counts in the mono labels. */
+const two = (n: number) => String(n).padStart(2, '0')
 
 const CARD_THEMES = [
   { bg: 'var(--ink)', fg: 'var(--paper)' },
@@ -15,7 +18,7 @@ export function OutcomeStack() {
     <div className="stack">
       {SPONSOR_OUTCOMES.map((o, i) => (
         <article key={o.key} className="stack__card" style={{ '--i': i, '--card-bg': CARD_THEMES[i].bg, '--card-fg': CARD_THEMES[i].fg } as React.CSSProperties}>
-          <span className="stack__n mono">0{i + 1} / 03</span>
+          <span className="stack__n mono">{two(i + 1)} / {two(SPONSOR_OUTCOMES.length)}</span>
           <h3 className="stack__title display">{o.title}</h3>
           <p className="stack__line">{o.line}</p>
           <ul className="stack__formats">
@@ -36,7 +39,13 @@ export function stackFx(root: HTMLElement, reduced: boolean) {
   cards.forEach((card, i) => {
     const next = cards[i + 1]
     if (!next || next.parentElement !== card.parentElement) return
-    gsap.to(card, { scale: 0.9, filter: 'brightness(0.6)', ease: 'none', scrollTrigger: { trigger: next, start: 'top bottom', end: 'top 15%', scrub: true } })
+    // The start values are explicit: tweened from the card's computed 'none', GSAP reads the filter
+    // as brightness(0), so every card dropped to black, text and all, as the next one came up.
+    gsap.fromTo(
+      card,
+      { scale: 1, filter: 'brightness(1)' },
+      { scale: 0.9, filter: 'brightness(0.6)', ease: 'none', immediateRender: false, scrollTrigger: { trigger: next, start: 'top bottom', end: 'top 15%', scrub: true } },
+    )
   })
 }
 
@@ -103,7 +112,7 @@ export function Packages() {
           <>
             {' '}
             <a className="ul" href={PROSPECTUS_URL} download>
-              Download the Delhi 2027 prospectus (PDF)
+              Download the {DELHI.name} {DELHI.edition} prospectus (PDF)
             </a>
           </>
         )}
@@ -112,11 +121,11 @@ export function Packages() {
   )
 }
 
-/** Top in-person cities by number of archive events. */
+/** Top in-person cities by number of archive events, with the Delhi NCR areas counted as one metro (CITY_COUNT counts the same way). */
 const topCities = (n: number) => {
   const tally = new Map<string, number>()
-  EVENTS.forEach((e) => e.city && e.city !== 'Online' && tally.set(e.city, (tally.get(e.city) ?? 0) + 1))
-  return [...tally].sort((a, b) => b[1] - a[1]).slice(0, n)
+  EVENTS.forEach((e) => e.metro && e.metro !== 'Online' && tally.set(e.metro, (tally.get(e.metro) ?? 0) + 1))
+  return [...tally].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, n)
 }
 const CAMPUSES = LINEUP.find((t) => t.id === 'campuses')?.names ?? []
 
@@ -133,7 +142,7 @@ export function Audience() {
           <div><dt className="mono">Registrations</dt><dd className="display">{HEADLINE.registrationsLabel}</dd></div>
           <div><dt className="mono">Women among builders</dt><dd className="display">{HEADLINE.womenShareLabel}</dd></div>
         </dl>
-        <p className="aud__note mono faint">Across Genesis and partner events, to Nov 2026.</p>
+        <p className="aud__note mono faint">Across Genesis and partner events, as of {HEADLINE.asOf}.</p>
       </div>
       <div className="aud__cell">
         <p className="mono faint">Top cities by events</p>
@@ -143,7 +152,7 @@ export function Audience() {
           ))}
         </ol>
         <p className="aud__note mono faint">
-          {EVENT_TOTALS.events} events in {EVENT_CITIES.length} cities. <Link className="ul" to="/events">See the archive</Link>
+          {EVENT_TOTALS.events} events across {CITIES_LABEL}. <Link className="ul" to="/events">See the archive</Link>
         </p>
       </div>
       <div className="aud__cell">

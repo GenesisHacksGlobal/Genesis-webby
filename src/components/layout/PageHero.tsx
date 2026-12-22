@@ -69,11 +69,22 @@ export function PageHero({ title, lead, eyebrow, actions, aside, theme = 'paper'
   )
 }
 
-export function Stat({ value, count, suffix, label, note }: { value: string; count?: number; suffix?: string; label: string; note?: string }) {
+/** Formats a count the way the count-up tween in lib/fx.ts prints its last frame. */
+const COUNT_FORMAT = new Intl.NumberFormat('en-IN')
+
+type StatProps = { label: string; note?: string } & (
+  /** A number: the text is count + suffix, and the count-up ends on exactly that text. */
+  | { count: number; suffix?: string; value?: never }
+  /** Anything else ('Late Jan 2027', '3–5'): printed as given, with no count-up. */
+  | { value: string; count?: never; suffix?: never }
+)
+
+export function Stat({ value, count, suffix = '', label, note }: StatProps) {
+  const counted = typeof count === 'number'
   return (
     <div className="stat">
-      <span className="stat__value display" {...(count ? { 'data-count': count, 'data-suffix': suffix ?? '' } : {})}>
-        {value}
+      <span className="stat__value display" {...(counted ? { 'data-count': count, 'data-suffix': suffix } : {})}>
+        {counted ? `${COUNT_FORMAT.format(count)}${suffix}` : value}
       </span>
       <span className="stat__label mono">{label}</span>
       {note && <span className="stat__note mono faint">{note}</span>}
