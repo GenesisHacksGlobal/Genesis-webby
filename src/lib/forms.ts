@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { CONTACT } from '../data/site'
 import { track } from './analytics'
 import { scrollToY } from './scroll'
 
@@ -39,6 +40,9 @@ export function checkUrl(value: string, { required = false, empty = 'Add a link.
   return URL_RE.test(v) ? '' : 'That link doesn’t look right. Try something like https://example.com.'
 }
 
+/** For the "I am 18 or older" box (AgeCheck in components/ui/Form.tsx). */
+export const checkAge = (confirmed: boolean) => (confirmed ? '' : 'Tick the box to confirm you are 18 or older.')
+
 /** Drops empty messages, so `Object.keys(errs).length` means "has errors". */
 export function compact(errs: Record<string, string | false | undefined>) {
   const out: Record<string, string> = {}
@@ -63,19 +67,23 @@ export function focusFirstInvalid(form: HTMLFormElement | null) {
   )
 }
 
-const MESSAGES: Record<string, string> = {
-  network: 'We could not reach our server. Check your connection, or email partner@genesishacks.com.',
-  rate_limited: 'Too many tries in a short time. Wait a few minutes, or email partner@genesishacks.com.',
-  unavailable: 'The form is not connected yet. Email partner@genesishacks.com and we will reply within 2 business days.',
+export const MESSAGES = {
+  network: `We could not reach our server. Check your connection, or email ${CONTACT.email}.`,
+  rate_limited: `Too many tries in a short time. Wait a few minutes, or email ${CONTACT.email}.`,
+  unavailable: `The form is not connected yet. Email ${CONTACT.email} and we will reply ${CONTACT.replyTime}.`,
   attachment_too_large: 'That file is over 3 MB. Attach a smaller one or email it to us.',
   attachment_type: 'Attach a PDF, PPT or PPTX file.',
   invalid_email: 'Our server could not accept that email address. Check it for a typo.',
   invalid_name: 'Add your name (up to 200 characters).',
   invalid_phone: 'That phone number is too long. Use digits, spaces, + or - only.',
-  default: 'Something went wrong on our side. Try again, or email partner@genesishacks.com.',
+  invalid_role: 'Choose who you are reaching out as, then send it again.',
+  age_not_confirmed: `Tick “I am 18 or older” to send this form. If you are under 18, ask a parent or guardian to email ${CONTACT.email}.`,
+  default: `Something went wrong on our side. Try again, or email ${CONTACT.email}.`,
 }
+type MessageCode = keyof typeof MESSAGES
+const isMessageCode = (code: unknown): code is MessageCode => typeof code === 'string' && Object.hasOwn(MESSAGES, code)
 /** Server error codes (api/submit-form.js) that share a message above. */
-const ALIASES: Record<string, string> = {
+const ALIASES: Record<string, MessageCode> = {
   too_many_submissions: 'rate_limited',
   no_provider: 'unavailable',
   attachment_invalid: 'attachment_type',
@@ -101,11 +109,11 @@ export async function submitForm(formType: FormType, data: Record<string, unknow
     track('form_submit', { form: typeof data.application === 'string' ? data.application : formType })
     return { ok: true as const }
   }
-  let code = res.status === 429 ? 'rate_limited' : res.status === 404 || res.status === 405 ? 'unavailable' : 'default'
+  let code: MessageCode = res.status === 429 ? 'rate_limited' : res.status === 404 || res.status === 405 ? 'unavailable' : 'default'
   try {
     const body = await res.json()
-    const err = body?.error && (ALIASES[body.error] ?? body.error)
-    if (err && MESSAGES[err]) code = err
+    const err = ALIASES[body?.error] ?? body?.error
+    if (isMessageCode(err)) code = err
   } catch {
     /* non-JSON error page */
   }

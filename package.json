@@ -13,7 +13,8 @@
     "prebuild": "node scripts/import-events.mjs",
     "postbuild": "node scripts/prerender.mjs",
     "test:browsers": "playwright test",
-    "test:certificates": "node --test tests/certificates.test.mjs"
+    "test:certificates": "node --test tests/certificates.test.mjs",
+    "test:forms": "node --test tests/submit-form.test.mjs"
   },
   "dependencies": {
     "@fontsource-variable/bricolage-grotesque": "^5.2.0",

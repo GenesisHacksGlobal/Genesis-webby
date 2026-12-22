@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
-import { Field, Choices, Honeypot, FormAlert, FormDone } from '../ui/Form'
+import { Field, Choices, AgeCheck, Honeypot, FormAlert, FormDone } from '../ui/Form'
 import { Button } from '../ui/Button'
-import { useForm, submitForm, checkEmail, checkPhone, checkUrl, focusFirstInvalid } from '../../lib/forms'
+import { useForm, submitForm, checkEmail, checkPhone, checkUrl, checkAge, focusFirstInvalid } from '../../lib/forms'
+import { CONTACT } from '../../data/site'
 import { gsap, isReduced } from '../../lib/motion'
 import { scrollToY } from '../../lib/scroll'
 
@@ -40,7 +41,7 @@ const STEPS = [
 ] as const
 
 const INITIAL = {
-  name: '', email: '', phone: '', role: '', teamEmail: '', organization: '',
+  name: '', email: '', phone: '', role: '', teamEmail: '', organization: '', age: false,
   eventName: '', edition: '', website: '', eventType: '', format: '', startDate: '', endDate: '', attendees: '', registrations: '', openOutside: '',
   eligibility: [] as string[], focus: [] as string[], exclusive: false, entryFee: '', description: '',
   venueName: '', address1: '', address2: '', city: '', state: '', pin: '',
@@ -54,7 +55,10 @@ const DRAFT_KEY = 'gh-event-partner-draft'
 /** Drafts hold personal details, so they expire. Shared campus computers are common. */
 const DRAFT_DAYS = 7
 const DRAFT_TTL = DRAFT_DAYS * 24 * 60 * 60 * 1000
-const isBlank = (v: Values) => (Object.keys(INITIAL) as Array<keyof Values>).every((k) => k === 'honey' || JSON.stringify(v[k]) === JSON.stringify(INITIAL[k]))
+/** Never kept in a draft: whoever sends the form confirms these themselves, each time. */
+const NOT_SAVED: ReadonlyArray<keyof Values> = ['age', 'consent', 'honey']
+const SAVED_KEYS = (Object.keys(INITIAL) as Array<keyof Values>).filter((k) => !NOT_SAVED.includes(k))
+const isBlank = (v: Values) => SAVED_KEYS.every((k) => JSON.stringify(v[k]) === JSON.stringify(INITIAL[k]))
 const dropDraft = () => {
   try {
     localStorage.removeItem(DRAFT_KEY)
@@ -79,6 +83,7 @@ function validate(step: number, v: Values): Record<string, string> {
     put('phone', checkPhone(v.phone, { required: true }))
     put('teamEmail', checkEmail(v.teamEmail, { required: false }))
     need('organization', 'Which college, club or community is running it?')
+    put('age', checkAge(v.age))
   }
   if (step === 1) {
     need('eventName', 'What is the event called?')
@@ -153,7 +158,7 @@ export function EventPartnerForm() {
       if (!(Number(draft._savedAt) > Date.now() - DRAFT_TTL)) return dropDraft()
       // Drafts from before the single name field.
       if (!draft.name && (draft.firstName || draft.lastName)) draft.name = `${draft.firstName ?? ''} ${draft.lastName ?? ''}`.trim()
-      ;(Object.keys(INITIAL) as Array<keyof Values>).forEach((k) => k in draft && k !== 'honey' && k !== 'consent' && f.set(k, draft[k]))
+      SAVED_KEYS.forEach((k) => k in draft && f.set(k, draft[k]))
       setReached(Math.min(STEPS.length - 1, Number(draft._reached) || 0))
     } catch {
       /* storage blocked or corrupt: start fresh */
@@ -165,7 +170,8 @@ export function EventPartnerForm() {
       try {
         // Nothing typed yet: keep nothing on the device.
         if (isBlank(v)) return dropDraft()
-        localStorage.setItem(DRAFT_KEY, JSON.stringify({ ...v, honey: '', consent: false, _reached: reached, _savedAt: Date.now() }))
+        const draft = Object.fromEntries(SAVED_KEYS.map((k) => [k, v[k]]))
+        localStorage.setItem(DRAFT_KEY, JSON.stringify({ ...draft, _reached: reached, _savedAt: Date.now() }))
         setSaved(true)
       } catch {
         /* ignore */
@@ -227,6 +233,7 @@ export function EventPartnerForm() {
       registrationPlatform: v.registrationPlatform, submissionPlatform: v.submissionPlatform, submissionUrl: v.submissionUrl, chatUrl: v.chatUrl,
       budgetInr: Number(v.budget) || undefined, securedInr: Number(v.secured) || undefined, support: v.support,
       questions: v.questions, anythingElse: v.anythingElse, deckLink: v.deckLink, howHeard: v.howHeard,
+      age_confirmed: v.age,
       company_website_confirm: v.honey,
     })
     if (r.ok) {
@@ -250,7 +257,7 @@ export function EventPartnerForm() {
   if (f.status === 'success')
     return (
       <FormDone title="Application in. Your clock starts now.">
-        The Genesis team reads every application and replies within 2 business days, usually with a time for a short call. Questions in the meantime: partner@genesishacks.com.
+        The Genesis team reads every application and replies {CONTACT.replyTime}, usually with a time for a short call. Questions in the meantime: {CONTACT.email}.
       </FormDone>
     )
 
@@ -291,6 +298,7 @@ export function EventPartnerForm() {
               <Field label="Shared team email" type="email" help="If your whole team shares an inbox, use it here." {...fld('teamEmail')} />
               <Field className="full" label="College, club or community running it" required autoComplete="organization" {...fld('organization')} />
             </div>
+            <AgeCheck checked={v.age} onChange={(x) => f.set('age', x)} error={err.age} disabled={busy} />
           </>
         )}
 
