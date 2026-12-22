@@ -81,10 +81,14 @@ export function onStage(el: Element, draw: (dt: number) => void, covered: () => 
 
 /**
  * Give a finished canvas's GPU memory back now, instead of whenever the browser collects it. It waits
- * for the canvas to leave the page: in development React sets a page up twice on the same canvas.
+ * for the canvas to leave the page, checking once a second for half a minute: while the next page's
+ * code downloads, React hides this page and keeps it in the document, and in development it sets a page
+ * up twice on the same canvas.
  */
-export function releaseContext(canvas: HTMLCanvasElement, gl: WebGLRenderingContext | WebGL2RenderingContext) {
+export function releaseContext(canvas: HTMLCanvasElement, gl: WebGLRenderingContext | WebGL2RenderingContext, tries = 30) {
   window.setTimeout(() => {
-    if (!canvas.isConnected) gl.getExtension('WEBGL_lose_context')?.loseContext()
-  })
+    if (canvas.isConnected) {
+      if (tries > 0) releaseContext(canvas, gl, tries - 1)
+    } else if (!gl.isContextLost()) gl.getExtension('WEBGL_lose_context')?.loseContext()
+  }, tries === 30 ? 0 : 1000)
 }
