@@ -60,7 +60,7 @@ export function ScrollClock() {
       const inStory = a.el.classList.contains('novel--live') && a.el.getBoundingClientRect().top <= 1
       setHidden(over || inStory || window.scrollY < window.innerHeight * 0.25 || (!!ftr && ftr.getBoundingClientRect().top < window.innerHeight * 0.85))
     }
-    const CONTENT = 'h1,h2,h3,h4,p,li,dt,dd,figure:not(.npanel),figcaption,table,a,button,summary,img,label,.live,.nend,.plate,.paper,.doc,.ticket,.ledger,.tallyfig,.where,.prule,.pmast'
+    const CONTENT = 'h1,h2,h3,h4,p,li,dt,dd,figure:not(.npanel),figcaption,table,a,button,summary,img,label,.live,.spons__window,.nend,.plate,.paper,.doc,.ticket,.ledger,.tallyfig,.where,.prule,.pmast'
     // It may sit on a picture: the story's photographs, the printed room and the sculpture.
     const PICTURE = '.npanel__frame, .lineup__stage, .mani--live'
     const covers = () => {

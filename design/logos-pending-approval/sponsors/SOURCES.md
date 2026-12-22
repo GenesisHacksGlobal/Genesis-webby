@@ -1,6 +1,6 @@
 # Sponsor strip logos: sources
 
-All files are white silhouettes on transparent backgrounds, trimmed, made by rendering the source and turning every inked pixel white (white lettering inside a shape, as in Salesforce's cloud, is knocked out). Logos are trademarks of their owners; they appear here to show brands that have backed Genesis events. Get each brand's approval for logo use before launch.
+All files are white silhouettes on transparent backgrounds, trimmed, made by rendering the source and turning every inked pixel white (white lettering inside a shape, as in Salesforce's cloud, is knocked out). Logos are trademarks of their owners; none of these files is used on the website, and a file here does not mean the brand backed a Genesis event (Google and Amazon are not in the lineup). Get each brand's written approval before using its logo.
 
 | File | Source | Licence of the source file |
 |---|---|---|

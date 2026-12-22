@@ -303,7 +303,7 @@ export function Edition() {
                 <InkPhoto file={NIGHT_PHOTO.file} className="paper__photo" fx={false} />
                 <figcaption className="mono">{NIGHT_PHOTO.caption}. The night shift, as it happened.</figcaption>
               </figure>
-              {/* The news story: what the Pune schedule had on at 3 a.m., in the schedule's own words. */}
+              {/* The news story: what the Pune schedule had on at 3 a.m., in the schedule's own words, in the present tense of a paper printed that night. */}
               <h3 className="paper__kicker paper__kicker--story display">
                 {PUNE.name}, {NIGHT_TIME}
               </h3>
@@ -312,7 +312,7 @@ export function Edition() {
                   {PUNE.shortWhere}, {shotDate(NIGHT_PHOTO)}.
                 </span>{' '}
                 On the schedule: {NIGHT_ACTIVITY.activity}. {NIGHT_ACTIVITY.notes}. {NIGHT_HACKING.activity} runs to {NIGHT_HACKING.endTime}, and final submissions are due at{' '}
-                {PUNE_DEADLINE}. The event had {PUNE_PEOPLE}. The prize pool was {PUNE_EVENT.prize}.
+                {PUNE_DEADLINE}. The event has {PUNE_PEOPLE}. The prize pool is {PUNE_EVENT.prize}.
               </p>
             </div>
             <div className="paper__col">

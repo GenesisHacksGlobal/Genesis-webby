@@ -259,11 +259,11 @@
 /* Reduced motion: a still, centred wall with each name once. */
 :root[data-motion='reduced'] .spons__track { animation: none; width: auto; }
 :root[data-motion='reduced'] .spons__set[aria-hidden] { display: none; }
-:root[data-motion='reduced'] .spons__set { flex-wrap: wrap; justify-content: center; padding: 0 var(--gutter); row-gap: 1.1rem; }
+:root[data-motion='reduced'] .spons__set { flex-shrink: 1; flex-wrap: wrap; justify-content: center; padding: 0 var(--gutter); row-gap: 1.1rem; }
 :root[data-motion='reduced'] .spons__item:last-child::after { display: none; }
 @media (prefers-reduced-motion: reduce) {
   :root:not([data-motion='full']) .spons__track { animation: none; width: auto; }
   :root:not([data-motion='full']) .spons__set[aria-hidden] { display: none; }
-  :root:not([data-motion='full']) .spons__set { flex-wrap: wrap; justify-content: center; padding: 0 var(--gutter); row-gap: 1.1rem; }
+  :root:not([data-motion='full']) .spons__set { flex-shrink: 1; flex-wrap: wrap; justify-content: center; padding: 0 var(--gutter); row-gap: 1.1rem; }
   :root:not([data-motion='full']) .spons__item:last-child::after { display: none; }
 }

@@ -10,8 +10,8 @@
 
 /* ---- 04 the plates ---- */
 .plate__date { color: var(--fg-2); text-transform: none; letter-spacing: 0; }
-/* The stamp states Genesis's role, so it is inked on a patch of paper: the plan's lines fade under the words. */
-.plate .stamp { background: rgba(242, 238, 230, 0.86); mix-blend-mode: normal; white-space: nowrap; }
+/* The stamp states Genesis's role, so it must read clearly: solid paper under the words and no speckle over the letters. */
+.plate .stamp { background: var(--paper); mix-blend-mode: normal; opacity: 1; font-weight: 700; white-space: nowrap; -webkit-mask-image: none; mask-image: none; }
 /* On a narrow plate (phones, small laptops) the longest role, "Organised by Genesis", is sized to the plate so it stays inside the frame. */
 .plate__frame { container: plate / inline-size; }
 @container plate (max-width: 300px) {
