@@ -21,16 +21,6 @@
       "event": "Hackers Occupied Pune"
     },
     {
-      "file": "dsc00001",
-      "src": "/gallery/hackers-occupied-pune/dsc00001.webp",
-      "width": 1280,
-      "height": 853,
-      "caption": "Closing frame",
-      "alt": "Group photo of everyone at the close of Hackers Occupied Pune in the VIT auditorium",
-      "meta": "Pune · 23 Aug 2026",
-      "event": "Hackers Occupied Pune"
-    },
-    {
       "file": "dsc09197",
       "src": "/gallery/hackers-occupied-pune/dsc09197.webp",
       "width": 1280,
@@ -81,16 +71,6 @@
       "event": "Hackers Occupied Pune"
     },
     {
-      "file": "dsc09999",
-      "src": "/gallery/hackers-occupied-pune/dsc09999.webp",
-      "width": 1280,
-      "height": 853,
-      "caption": "Everyone in",
-      "alt": "A second group photo of all Hackers Occupied Pune participants in the auditorium",
-      "meta": "Pune · 23 Aug 2026",
-      "event": "Hackers Occupied Pune"
-    },
-    {
       "file": "dsc09246",
       "src": "/gallery/hackers-occupied-pune/dsc09246.webp",
       "width": 1280,
@@ -98,16 +78,6 @@
       "caption": "The lab floor",
       "alt": "Teams coding at desktop computers on the lab floor at Hackers Occupied Pune",
       "meta": "Pune · 22 Aug 2026",
-      "event": "Hackers Occupied Pune"
-    },
-    {
-      "file": "dsc00002",
-      "src": "/gallery/hackers-occupied-pune/dsc00002.webp",
-      "width": 1280,
-      "height": 853,
-      "caption": "Last one",
-      "alt": "A wide group photo of participants and organisers in the auditorium at the end of the event",
-      "meta": "Pune · 23 Aug 2026",
       "event": "Hackers Occupied Pune"
     },
     {
@@ -158,6 +128,38 @@
       "caption": "Huddle",
       "alt": "A group of participants crowded around a laptop with a mentor",
       "meta": "Pune · 22 Aug 2026",
+      "event": "Hackers Occupied Pune"
+    }
+  ],
+  "offGrid": [
+    {
+      "file": "dsc00001",
+      "src": "/gallery/hackers-occupied-pune/dsc00001.webp",
+      "width": 1280,
+      "height": 853,
+      "caption": "Closing frame",
+      "alt": "Group photo of everyone at the close of Hackers Occupied Pune in the VIT auditorium",
+      "meta": "Pune · 23 Aug 2026",
+      "event": "Hackers Occupied Pune"
+    },
+    {
+      "file": "dsc09999",
+      "src": "/gallery/hackers-occupied-pune/dsc09999.webp",
+      "width": 1280,
+      "height": 853,
+      "caption": "Everyone in",
+      "alt": "A second group photo of all Hackers Occupied Pune participants in the auditorium",
+      "meta": "Pune · 23 Aug 2026",
+      "event": "Hackers Occupied Pune"
+    },
+    {
+      "file": "dsc00002",
+      "src": "/gallery/hackers-occupied-pune/dsc00002.webp",
+      "width": 1280,
+      "height": 853,
+      "caption": "Last one",
+      "alt": "A wide group photo of participants and organisers in the auditorium at the end of the event",
+      "meta": "Pune · 23 Aug 2026",
       "event": "Hackers Occupied Pune"
     }
   ],

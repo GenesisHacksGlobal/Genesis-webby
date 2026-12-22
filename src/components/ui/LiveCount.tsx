@@ -1,15 +1,21 @@
 import { useEffect, useRef, useState } from 'react'
 import { isReduced } from '../../lib/motion'
+import { EVENT_TOTALS } from '../../data/site'
+
+/** 'Registrations at events…' → 'registrations at events…' mid-sentence; an acronym keeps its capitals. */
+const midSentence = (s: string) => (/^[A-Z][a-z]/.test(s) ? s[0].toLowerCase() + s.slice(1) : s)
 
 /**
  * An odometer for a running total. Each digit is a reel that spins up to its place when the
- * number scrolls into view; a tag says the figure is a running total to a stated date. The figure
- * is not live data, so nothing on it claims to be live.
- * The figure shown is the rounded threshold passed so far; it never invents new increments.
+ * number scrolls into view; a tag says the figure is a running total, counted from events up to
+ * the newest one in the archive (EVENT_TOTALS.latestLabel). The figure is not live data, so
+ * nothing on it claims to be live.
+ * Pass the rounded threshold the label shows (HEADLINE.registrationsFloor), so the reels stop on
+ * exactly the text of HEADLINE.registrationsLabel; the component adds the '+'.
  * At size "m" (a stat row next to plain Stats) the tag sits under the label and the scan rule is
  * dropped, so the number shares a baseline with its neighbours.
  */
-export function LiveCount({ value, label, size = 'xl', className = '' }: { value: number; label: string; size?: 'xl' | 'm'; className?: string }) {
+export function LiveCount({ value, label, size = 'xl', className = '', upTo = EVENT_TOTALS.latestLabel }: { value: number; label: string; size?: 'xl' | 'm'; className?: string; upTo?: string }) {
   const ref = useRef<HTMLDivElement>(null)
   const [on, setOn] = useState(false)
   const text = new Intl.NumberFormat('en-IN').format(value)
@@ -31,14 +37,14 @@ export function LiveCount({ value, label, size = 'xl', className = '' }: { value
   const tag = (
     <span className="live__tag mono" aria-hidden="true">
       <i />
-      Still counting · to Nov 2026
+      Still counting · events to {upTo}
     </span>
   )
   let digit = 0
   return (
     <div ref={ref} className={`live live--${size} ${on ? 'is-on' : ''} ${className}`}>
       <span className="sr-only">
-        {text}+ {label}, and still counting
+        {text}+ {midSentence(label)}, to {upTo}, and still counting
       </span>
       {size === 'xl' && tag}
       <span className="live__num display" aria-hidden="true">
