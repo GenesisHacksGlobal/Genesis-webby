@@ -377,6 +377,8 @@ function heldPhoto(img: HTMLImageElement) {
     copy: () => (width() * pixelRatio() <= 1100 ? /(\S+) 960w/.exec(photoSrcSet(src) || '')?.[1] : undefined) ?? src,
     load: () =>
       (load ??= (() => {
+        // Browsers never fetch a lazy image that is clipped away, and this one is until it develops.
+        img.loading = 'eager'
         img.sizes = `${width()}px`
         img.srcset = photoSrcSet(src) || ''
         img.src = src
