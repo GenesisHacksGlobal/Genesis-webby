@@ -54,7 +54,9 @@ a.row:hover .row__title, .row--hover:hover .row__title { transform: translateX(0
 .row__n { color: var(--fg-3); }
 .row__title { font-size: var(--step-2); font-weight: 650; letter-spacing: -0.03em; line-height: 1.05; font-variation-settings: 'wdth' 85; }
 .row__meta { color: var(--fg-2); }
-@media (max-width: 760px) { .row { grid-template-columns: 2.5rem 1fr; } .row > :nth-child(3), .row > :nth-child(4) { grid-column: 2; } }
+/* Proof rows: a fixed role track. With 'auto' the longest role label widened its own row's last column and shifted that row's venue. */
+.rows--proof .row { grid-template-columns: 4rem minmax(0, 1.4fr) minmax(0, 1fr) 12rem; }
+@media (max-width: 760px) { .row, .rows--proof .row { grid-template-columns: 2.5rem 1fr; } .row > :nth-child(3), .row > :nth-child(4) { grid-column: 2; } }
 
 /* ===== outcomes (sticky stack) ===== */
 .stack { display: flex; flex-direction: column; gap: 2rem; }
@@ -74,7 +76,8 @@ a.row:hover .row__title, .row--hover:hover .row__title { transform: translateX(0
 @media (max-width: 800px) { .stack__title, .stack__line, .stack__formats { grid-column: 1 / -1; } .stack__n { grid-column: 1 / -1; } }
 
 /* ===== steps ===== */
-.steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--col-gap); position: relative; }
+.steps-box { position: relative; }
+.steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--col-gap); }
 .steps__line { position: absolute; left: 0; right: 0; top: 1.15rem; height: 1px; background: var(--line-strong); transform-origin: left; }
 .step { position: relative; padding-top: 3.5rem; }
 .step__dot { position: absolute; top: 0.55rem; left: 0; width: 1.2rem; height: 1.2rem; border-radius: 50%; background: var(--bg); border: 1px solid var(--fg); }

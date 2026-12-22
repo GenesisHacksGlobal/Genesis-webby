@@ -3,12 +3,12 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { Page } from '../components/layout/Page'
 import { PageHero, Stat } from '../components/layout/PageHero'
 import { LiveCount } from '../components/ui/LiveCount'
-import { Button, ContactLines, Kicker, SectionHead, Tag } from '../components/ui/Bits'
+import { Button, ContactLines, Kicker, SectionHead, Tag, inWords } from '../components/ui/Bits'
 import { Audience, OutcomeStack, Packages, PartnerNames, ProofRows, SponsorQuotes, Steps, stackFx } from '../components/blocks'
 import { PartnerForm } from '../components/forms/PartnerForm'
 import { EventPartnerForm } from '../components/forms/EventPartnerForm'
 import { useFx } from '../lib/fx'
-import { DELHI, HEADLINE } from '../data/site'
+import { DELHI, HEADLINE, PARTNER_PACKAGES, SPONSOR_OUTCOMES } from '../data/site'
 
 export default function Partner() {
   const ref = useRef<HTMLDivElement>(null)
@@ -42,11 +42,11 @@ export default function Partner() {
     return () => io.disconnect()
   }, [])
   return (
-    <Page>
+    <Page className="page-partner">
       <div ref={ref}>
         <PageHero
           title={'Partner with\n*Genesis.*'}
-          lead="Sponsor Hackers Occupied Delhi 2027 or independent student hackathons across India. Tell us your goal, budget and timeline and we shortlist events that fit."
+          lead={`Sponsor ${DELHI.name} ${DELHI.edition} or independent student hackathons across India. Tell us your goal, budget and timeline and we shortlist events that fit.`}
           actions={
             <>
               <Button href="#partner-form" arrow="down">Start a sponsorship</Button>
@@ -55,9 +55,9 @@ export default function Partner() {
           }
           aside={
             <>
-              <Stat value={HEADLINE.participantsLabel} count={HEADLINE.participants} suffix="+" label="Participants" />
-              <LiveCount value={HEADLINE.registrations} label="Registrations" size="m" className="stat--live" />
-              <Stat value={HEADLINE.eventsLabel} count={HEADLINE.events} suffix="+" label="Events" />
+              <Stat count={HEADLINE.participantsFloor} suffix="+" label="Participants" />
+              <LiveCount value={HEADLINE.registrationsFloor} label={HEADLINE.registrationsNote} size="m" className="stat--live" />
+              <Stat count={HEADLINE.events} label="Events" />
             </>
           }
         />
@@ -66,32 +66,32 @@ export default function Partner() {
             <div className="spec__head">
               <Kicker>Next up · Sponsor slots open</Kicker>
               <h2 className="display spec__title" data-fx="lines">
-                Hackers Occupied <em className="serif">Delhi 2027</em>
+                Hackers Occupied <em className="serif">{`Delhi ${DELHI.edition}`}</em>
               </h2>
-              <p className="lead spec__lead" data-fx="fade">Put your API, hiring team or brand in front of 100 student teams for a weekend in Delhi NCR.</p>
+              <p className="lead spec__lead" data-fx="fade">Put your API, hiring team or brand in front of {DELHI.teams} student teams for a weekend in {DELHI.where}.</p>
               <div className="actions" data-fx="fade">
-                <Button to="/partner?event=hackers-occupied-delhi#partner-form">Sponsor Delhi 2027</Button>
+                <Button to={`/partner?event=${DELHI.slug}#partner-form`}>{`Sponsor Delhi ${DELHI.edition}`}</Button>
                 <Button to={DELHI.path} variant="ghost">See the event page</Button>
               </div>
             </div>
             <dl className="spec__table" data-fx="stagger">
-              <div><dt className="mono">When</dt><dd>Mid-January 2027 <Tag tone="warn">Dates to be confirmed</Tag></dd></div>
-              <div><dt className="mono">Where</dt><dd>Delhi NCR <Tag tone="warn">Venue to be announced</Tag></dd></div>
-              <div><dt className="mono">Format</dt><dd>100 teams of 3 to 5</dd></div>
-              <div><dt className="mono">Registrations</dt><dd>4,000+ expected <Tag tone="warn">Projection, not a result</Tag></dd></div>
+              <div><dt className="mono">When</dt><dd>{DELHI.when} {!DELHI.datesConfirmed && <Tag tone="warn">Dates to be confirmed</Tag>}</dd></div>
+              <div><dt className="mono">Where</dt><dd>{DELHI.where} <Tag tone="warn">{DELHI.venue}</Tag></dd></div>
+              <div><dt className="mono">Format</dt><dd>{DELHI.format}, {DELHI.teams} teams of {DELHI.teamSize}</dd></div>
+              <div><dt className="mono">Registrations</dt><dd>{DELHI.projectedRegistrations} expected <Tag tone="warn">Projection, not a result</Tag></dd></div>
               <div><dt className="mono">Tracks</dt><dd className="spec__tracks">{DELHI.tracks.map((t) => <Tag key={t}>{t}</Tag>)}</dd></div>
             </dl>
           </div>
         </section>
         <section className="section">
           <div className="wrap">
-            <SectionHead n="01" kicker="For sponsors" title="What you *get*" intro="Three reasons companies sponsor student hackathons. Pick the one that matters to you and we build the sponsorship around it." />
+            <SectionHead n="01" kicker="For sponsors" title="What you *get*" intro={`${inWords(SPONSOR_OUTCOMES.length, true)} reasons companies sponsor student hackathons. Pick the one that matters to you and we build the sponsorship around it.`} />
             <OutcomeStack />
           </div>
         </section>
         <section className="section section--tight theme-paper2">
           <div className="wrap">
-            <SectionHead n="02" kicker="Example packages" title="Three ways *in*" intro="Starting points, not a rate card. Mix them, or tell us the goal and we suggest one." />
+            <SectionHead n="02" kicker="Example packages" title={`${inWords(PARTNER_PACKAGES.length, true)} ways *in*`} intro="Starting points, not a rate card. Mix them, or tell us the goal and we suggest one." />
             <Packages />
           </div>
         </section>
@@ -156,7 +156,7 @@ export default function Partner() {
                 </h2>
                 <p className="lead">Five minutes. The more you share about goals, budget and timing, the better the first shortlist.</p>
                 <ol className="formsec__list">
-                  <li><span className="mono">01</span>Hackers Occupied Delhi 2027: title, track and booth sponsorships</li>
+                  <li><span className="mono">01</span>{DELHI.name} {DELHI.edition}: title, track and booth sponsorships</li>
                   <li><span className="mono">02</span>Independent hackathons matched to your audience and city</li>
                   <li><span className="mono">03</span>Campus chapters, community partnerships and in-kind credits</li>
                 </ol>

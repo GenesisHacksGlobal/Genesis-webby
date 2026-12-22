@@ -48,6 +48,26 @@ export function SectionHead({ n, kicker, title, intro, as = 'h2', className = ''
   )
 }
 
+const WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve']
+/** A count written out, so copy like "six tracks" follows the data: 6 → 'six', or 'Six' to open a line. Past twelve it stays a numeral. */
+export function inWords(n: number, opening = false): string {
+  const word = WORDS[n] ?? String(n)
+  return opening ? word[0].toUpperCase() + word.slice(1) : word
+}
+
+const COUNT_FORMAT = new Intl.NumberFormat('en-IN')
+/**
+ * A figure that counts up when it scrolls into view. lib/fx.ts tweens to data-count and prints it
+ * in this same en-IN format plus data-suffix, so the animation always ends on the text rendered here.
+ */
+export function Count({ n, suffix = '', className = '' }: { n: number; suffix?: string; className?: string }) {
+  return (
+    <span className={`${className} display`.trim()} data-count={n} data-suffix={suffix}>
+      {`${COUNT_FORMAT.format(n)}${suffix}`}
+    </span>
+  )
+}
+
 export function Tag({ children, tone = 'line' }: { children: ReactNode; tone?: 'line' | 'solid' | 'accent' | 'warn' }) {
   return <span className={`tag tag--${tone} mono`}>{children}</span>
 }

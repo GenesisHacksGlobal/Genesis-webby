@@ -1,7 +1,7 @@
 import { Fragment, type ReactNode } from 'react'
 import { useLocation } from 'react-router-dom'
 import { metaFor } from '../../data/routes'
-import { Rich } from '../ui/Bits'
+import { Count, Rich } from '../ui/Bits'
 
 type Props = {
   title: string
@@ -69,23 +69,17 @@ export function PageHero({ title, lead, eyebrow, actions, aside, theme = 'paper'
   )
 }
 
-/** Formats a count the way the count-up tween in lib/fx.ts prints its last frame. */
-const COUNT_FORMAT = new Intl.NumberFormat('en-IN')
-
 type StatProps = { label: string; note?: string } & (
-  /** A number: the text is count + suffix, and the count-up ends on exactly that text. */
+  /** A number: the text is count + suffix, and the count-up ends on exactly that text (see Count). */
   | { count: number; suffix?: string; value?: never }
   /** Anything else ('Late Jan 2027', '3–5'): printed as given, with no count-up. */
   | { value: string; count?: never; suffix?: never }
 )
 
-export function Stat({ value, count, suffix = '', label, note }: StatProps) {
-  const counted = typeof count === 'number'
+export function Stat({ value, count, suffix, label, note }: StatProps) {
   return (
     <div className="stat">
-      <span className="stat__value display" {...(counted ? { 'data-count': count, 'data-suffix': suffix } : {})}>
-        {counted ? `${COUNT_FORMAT.format(count)}${suffix}` : value}
-      </span>
+      {count === undefined ? <span className="stat__value display">{value}</span> : <Count n={count} suffix={suffix} className="stat__value" />}
       <span className="stat__label mono">{label}</span>
       {note && <span className="stat__note mono faint">{note}</span>}
     </div>

@@ -183,11 +183,14 @@ export type Activity = (typeof pune.schedule)[number]
 export const PUNE_SCHEDULE: Activity[] = pune.schedule
 
 export type Photo = (typeof media.gallery)[number]
+/** The curated gallery grid. routes.ts counts it for the menu note. */
 export const GALLERY: Photo[] = media.gallery
 export const PUNE_STORY: Photo[] = media.story
 export const GROUP_PHOTO: Photo = media.group
 
-export const photo = (file: string) => GALLERY.find((p) => p.file === file) as Photo
+/** Any photo by file name: the grid, plus media.json offGrid (near-duplicates of GROUP_PHOTO that pages may use but the grid leaves out). */
+export const photo = (file: string): Photo =>
+  must([...media.gallery, ...media.offGrid].find((p) => p.file === file), `photo: no "${file}" in media.json`)
 /** A photo's date without the event name, for pages that should not lead with Pune. */
 export const shotDate = (p: Photo) => p.meta.replace(/^Pune\s*·\s*/, '')
 

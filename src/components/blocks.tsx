@@ -51,34 +51,40 @@ export function stackFx(root: HTMLElement, reduced: boolean) {
 
 export function Steps() {
   return (
-    <ol className="steps">
+    <div className="steps-box">
       <span className="steps__line" data-fx="rule" aria-hidden="true" />
-      {PARTNER_STEPS.map((s) => (
-        <li key={s.n} className="step" data-fx="fade" data-delay={String((Number(s.n) - 1) * 0.12)}>
-          <span className="step__dot" aria-hidden="true" />
-          <span className="step__n display">{s.n}</span>
-          <h3 className="step__title">{s.title}</h3>
-          <p className="step__line">{s.line}</p>
-        </li>
-      ))}
-    </ol>
+      <ol className="steps">
+        {PARTNER_STEPS.map((s) => (
+          <li key={s.n} className="step" data-fx="fade" data-delay={String((Number(s.n) - 1) * 0.12)}>
+            <span className="step__dot" aria-hidden="true" />
+            <span className="step__n display">{s.n}</span>
+            <h3 className="step__title">{s.title}</h3>
+            <p className="step__line">{s.line}</p>
+          </li>
+        ))}
+      </ol>
+    </div>
   )
 }
 
 export function ProofRows() {
   return (
-    <div className="rows" data-fx="stagger">
+    <div className="rows rows--proof" data-fx="stagger">
       {PROOF_EVENTS.map((p, i) => (
-        <div key={p.name} className="row row--hover">
-          <span className="row__n mono">0{i + 1}</span>
+        <div key={p.id} className="row row--hover">
+          <span className="row__n mono">{two(i + 1)}</span>
           <h3 className="row__title">{p.name}</h3>
           <p className="row__meta">
             {p.venue}
-            <br />
-            <span className="faint">{p.fact}</span>
+            {p.fact && (
+              <>
+                <br />
+                <span className="faint">{p.fact}</span>
+              </>
+            )}
           </p>
           <span className="row__tag">
-            <Tag tone={p.role === 'Organised' ? 'accent' : 'line'}>{p.roleLabel}</Tag>
+            <Tag tone={p.own ? 'accent' : 'line'}>{p.roleLabel}</Tag>
           </span>
         </div>
       ))}
@@ -94,7 +100,7 @@ export function Packages() {
       <div className="pkgs" data-fx="stagger">
         {PARTNER_PACKAGES.map((p, i) => (
           <article key={p.id} className="pkg">
-            <span className="mono faint">0{i + 1} · Example package</span>
+            <span className="mono faint">{two(i + 1)} · Example package</span>
             <h3 className="pkg__name display">{p.name}</h3>
             <p className="pkg__fit">{p.fit}</p>
             <ul className="pkg__list">
@@ -107,7 +113,7 @@ export function Packages() {
         ))}
       </div>
       <p className="pkgs__note mono">
-        {priced ? 'Final pricing confirmed on a 30-minute call.' : 'Pricing shared on request.'} Every package is sized to the event and your goal on the first call.
+        {priced ? 'Final pricing confirmed on a call.' : 'Pricing shared on request.'} Every package is sized to the event and your goal on the first call.
         {PROSPECTUS_URL && (
           <>
             {' '}

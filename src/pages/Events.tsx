@@ -5,7 +5,7 @@ import { PageHero, Stat } from '../components/layout/PageHero'
 import { Kicker, NextUp, SectionHead, Tag } from '../components/ui/Bits'
 import { useFx } from '../lib/fx'
 import { gsap, Flip, ScrollTrigger, isFinePointer, isReduced } from '../lib/motion'
-import { DELHI, EVENTS, EVENT_CATEGORIES, EVENT_CITIES, EVENT_ROLES, EVENT_TOTALS, EVENT_YEARS, LATEST_PARTNER_EVENT, type EventRow } from '../data/site'
+import { CITY_COUNT, DELHI, EVENTS, EVENT_CATEGORIES, EVENT_CITIES, EVENT_ROLES, EVENT_TOTALS, EVENT_YEARS, LATEST_PARTNER_EVENT, roleLabel, type EventRow } from '../data/site'
 
 type Filters = { role: string; category: string; year: string; city: string }
 const KEYS = ['role', 'category', 'year', 'city'] as const
@@ -22,14 +22,15 @@ const past = EVENTS.filter((e) => e.status !== 'upcoming')
 const count = (fn: (e: EventRow) => boolean) => EVENTS.filter(fn).length
 const groupOf = (e: EventRow) => e.year ?? 'Undated'
 
-function FilterRow({ label, options, value, onPick, counts }: { label: string; options: string[]; value: string; onPick: (v: string) => void; counts: (o: string) => number }) {
+/** `text` is what a chip shows; the filter and the URL keep the raw option. */
+function FilterRow({ label, options, value, onPick, counts, text = (o) => o }: { label: string; options: string[]; value: string; onPick: (v: string) => void; counts: (o: string) => number; text?: (o: string) => string }) {
   return (
     <div className="filters__row">
       <span className="mono faint">{label}</span>
       <div className="filters__chips">
         {options.map((o) => (
           <button key={o} type="button" className={`fchip ${value === o ? 'is-on' : ''}`} aria-pressed={value === o} onClick={() => onPick(value === o ? '' : o)}>
-            {o}
+            {text(o)}
             <sup className="mono">{counts(o)}</sup>
           </button>
         ))}
@@ -140,34 +141,34 @@ export default function Events() {
       <div ref={ref}>
         <PageHero
           title={'Events\n*archive*'}
-          lead="Every event Genesis has run, co-organised, sponsored or partnered on, with the role Genesis played at each. Organised means Genesis ran it; every other label means another team organised it."
+          lead="Every event Genesis has run, co-organised, sponsored or partnered on, with the role Genesis played at each. “Organised by Genesis” means Genesis ran it, “Co-organised” means it ran it with another team, and every other label means another team organised it."
           aside={
             <>
-              <Stat value={String(EVENT_TOTALS.events)} count={EVENT_TOTALS.events} label="Events listed here" note="and adding more" />
-              <Stat value={String(EVENT_CITIES.length)} count={EVENT_CITIES.length} label="Cities" />
-              <Stat value={String(EVENT_TOTALS.own)} count={EVENT_TOTALS.own} label="Organised or co-organised" />
-              <Stat value={String(EVENT_TOTALS.hackathons)} count={EVENT_TOTALS.hackathons} label="Hackathons" />
+              <Stat count={EVENT_TOTALS.events} label="Events listed here" note="and adding more" />
+              <Stat count={CITY_COUNT} label="Cities" note="Delhi NCR counted once" />
+              <Stat count={EVENT_TOTALS.own} label="Organised or co-organised" />
+              <Stat count={EVENT_TOTALS.hackathons} label="Hackathons" />
             </>
           }
         />
         <section className="section section--tight theme-ink" data-theme="ink">
           <div className="wrap">
-            <SectionHead n="01" kicker="Featured" title="Next up and *latest*" intro="The next event Genesis runs, and the latest one in the archive." />
+            <SectionHead n="01" kicker="Featured" title="Next up and *latest*" intro="The next event Genesis runs, and the latest partner event in the archive." />
             <div className="feat" data-fx="stagger">
               <Link to={DELHI.path} className="feat__card feat__card--delhi" data-cursor="Delhi">
-                <div className="feat__top mono"><span>01 · Hackathon · 2027</span><Tag tone="accent">Upcoming</Tag></div>
-                <h3 className="display feat__title">Hackers Occupied <em className="serif">Delhi 2027</em></h3>
+                <div className="feat__top mono"><span>01 · Hackathon · {DELHI.edition}</span><Tag tone="accent">Upcoming</Tag></div>
+                <h3 className="display feat__title">Hackers Occupied <em className="serif">Delhi {DELHI.edition}</em></h3>
                 <p>{DELHI.when} · {DELHI.venue}</p>
-                <p className="mono">Organiser · See the event →</p>
+                <p className="mono">{roleLabel('Organised')} · See the event →</p>
               </Link>
               {(() => {
                 const e = LATEST_PARTNER_EVENT
                 const inner = (
                   <>
-                    <div className="feat__top mono"><span>02 · {e.category} · {e.year}</span><Tag tone="solid">Latest</Tag></div>
+                    <div className="feat__top mono"><span>02 · {e.category} · {e.year}</span><Tag tone="solid">Latest partner event</Tag></div>
                     <h3 className="display feat__title">{e.title}</h3>
                     <p>{e.date} · {[e.venue, e.city].filter(Boolean).join(' · ')}</p>
-                    <p className="mono">{e.role}{e.organiser ? ` · organised by ${e.organiser}` : ''}{e.link ? ' · Event page ↗' : ''}</p>
+                    <p className="mono">{roleLabel(e.role)}{e.organiser ? ` · organised by ${e.organiser}` : ''}{e.link ? ' · Event page ↗' : ''}</p>
                   </>
                 )
                 return e.link ? (
@@ -190,7 +191,7 @@ export default function Events() {
               <div className="archive__tools">
                 <label className="search">
                   <span className="sr-only">Search events</span>
-                  <input type="search" placeholder="Search by name, venue, city or organiser" value={q} onChange={(e) => change(() => setQ(e.target.value))} />
+                  <input type="search" placeholder="Name, venue, city or organiser" value={q} onChange={(e) => change(() => setQ(e.target.value))} />
                 </label>
                 <button type="button" className="fchip" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
                   Filters {active > 0 && <sup className="mono">{active}</sup>}
@@ -205,7 +206,7 @@ export default function Events() {
             <div className={`acc__panel ${open ? 'is-open' : ''}`}>
               <div>
                 <div className="filters">
-                  <FilterRow label="Genesis role" options={EVENT_ROLES} value={f.role} onPick={(v) => change(() => setF({ ...f, role: v }))} counts={(o) => count((e) => e.role === o)} />
+                  <FilterRow label="Genesis role" options={EVENT_ROLES} text={roleLabel} value={f.role} onPick={(v) => change(() => setF({ ...f, role: v }))} counts={(o) => count((e) => e.role === o)} />
                   <FilterRow label="Format" options={EVENT_CATEGORIES} value={f.category} onPick={(v) => change(() => setF({ ...f, category: v }))} counts={(o) => count((e) => e.category === o)} />
                   <FilterRow label="Year" options={EVENT_YEARS} value={f.year} onPick={(v) => change(() => setF({ ...f, year: v }))} counts={(o) => count((e) => e.year === o)} />
                   <FilterRow label="City" options={EVENT_CITIES} value={f.city} onPick={(v) => change(() => setF({ ...f, city: v }))} counts={(o) => count((e) => e.city === o)} />
@@ -223,12 +224,22 @@ export default function Events() {
                   </h3>
                   <ul>
                     {rows.map((e) => {
+                      // The city has its own column on desktop. Phones print "venue · city" on one line, so a city the venue already names is dropped there.
+                      const named = e.city && e.venue?.includes(e.city) ? 'is-named' : ''
                       const inner = (
                         <>
                           <span className="arow__date mono">{e.date ?? '—'}</span>
                           <span className="arow__title">{e.title}</span>
-                          <span className="arow__venue">{[e.venue, e.city && e.city !== e.venue && !e.venue?.includes(e.city) ? e.city : null].filter(Boolean).join(' · ') || '—'}</span>
-                          <Tag tone={e.own ? 'accent' : 'line'}>{e.role}</Tag>
+                          <span className="arow__place">
+                            <span className="arow__venue">{e.venue ?? '—'}</span>
+                            {e.city && e.city !== e.venue && (
+                              <>
+                                <span className={`arow__sep ${named}`} aria-hidden="true"> · </span>
+                                <span className={`arow__city ${named}`}>{e.city}</span>
+                              </>
+                            )}
+                          </span>
+                          <Tag tone={e.own ? 'accent' : 'line'}>{roleLabel(e.role)}</Tag>
                         </>
                       )
                       const data = { 'data-flip-id': e.id, 'data-cat': e.category, 'data-city': e.city, 'data-role': e.own ? 'Organiser' : e.role, 'data-org': e.organiser ? `By ${e.organiser}` : '', 'data-att': [e.participants, e.prize ? `Prize pool ${e.prize}` : null].filter(Boolean).join(' · ') || 'Headcount not published' }

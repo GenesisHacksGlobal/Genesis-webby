@@ -28,14 +28,15 @@ export function DelhiHero({ children }: { children?: ReactNode }) {
       <div className="wrap dh__inner">
         <div className="dh__top">
           <p className="dh__when">
-            <span>Mid-January</span>
-            <span>2027</span>
-            <span className="dh__tbc mono">{DELHI.datesConfirmed ? DELHI.where : 'Dates announced soon'}</span>
+            <span>{DELHI.when}</span>
+            <span className="dh__tbc mono">
+              {DELHI.format} · {DELHI.venue}
+            </span>
           </p>
           <h1 id="dh-title" className="dh__title">
             <span>Hackers</span>
             <span>Occupied</span>
-            <em>Delhi ’27</em>
+            <em>Delhi ’{DELHI.edition.slice(-2)}</em>
           </h1>
         </div>
         <div className="dh__dots" aria-hidden="true">
@@ -59,8 +60,8 @@ export function DelhiHero({ children }: { children?: ReactNode }) {
             {DELHI.tracks[DELHI.tracks.length - 1]}. Sponsor slots are open now; student registration has not opened yet, so register interest to hear first.
           </p>
           <div className="actions dh__actions">
-            <Button to="/partner?event=hackers-occupied-delhi" variant="accent">
-              Sponsor Delhi 2027
+            <Button to={`/partner?event=${DELHI.slug}`} variant="accent">
+              {`Sponsor Delhi ${DELHI.edition}`}
             </Button>
             <Button href="#register" variant="ghost" arrow="down">
               Register interest
@@ -94,9 +95,17 @@ export function delhiHeroFx(root: HTMLElement, reduced: boolean) {
   const chars = cols.map((c) => c.querySelector<HTMLElement>('.dh__ch')!)
   const order = [2, 1, 3, 0, 4] // from the centre out
 
+  // The letters drop onto their strips from just under the header. They used to start above the page
+  // and fall through the menu half-faded, "L" and "E" first, which left big letters behind the nav.
+  const under = (document.querySelector<HTMLElement>('.hdr')?.offsetHeight ?? 72) + 16
+  const drops = chars.map((c) => {
+    const box = c.getBoundingClientRect()
+    return -gsap.utils.clamp(0, 140, ((box.top + window.scrollY - under) / box.height) * 100)
+  })
+
   gsap.set(strips, { clipPath: 'inset(100% 0% 0% 0%)' })
   gsap.set(imgs, { scale: 1.25 })
-  gsap.set(chars, { yPercent: -140, autoAlpha: 0, rotation: (i) => [-8, 6, -4, 7, -6][i] })
+  gsap.set(chars, { yPercent: (i) => drops[i], autoAlpha: 0, rotation: (i) => [-8, 6, -4, 7, -6][i] })
   gsap.set(sec.querySelectorAll('.dh__top > *, .dh__dots i, .dh__foot > *'), { autoAlpha: 0, y: 24 })
 
   const intro = gsap.timeline({ paused: true, defaults: { ease: 'expo.out' } })

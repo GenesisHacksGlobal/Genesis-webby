@@ -101,20 +101,24 @@
 .filters__chips { display: flex; flex-wrap: wrap; gap: 0.4rem; }
 .archive__count { margin: 1rem 0; }
 .archive { position: relative; }
-.archive__group { display: grid; grid-template-columns: 3fr 9fr; gap: var(--col-gap); padding: 2rem 0; border-top: 1px solid var(--line-strong); }
+.archive__group { display: grid; grid-template-columns: 2fr 10fr; gap: var(--col-gap); padding: 2rem 0; border-top: 1px solid var(--line-strong); }
 .archive__year { font-size: var(--step-4); position: sticky; top: calc(var(--header-h) + 1rem); align-self: start; }
 .archive__year sup { font-size: 0.75rem; vertical-align: super; color: var(--fg-3); }
-.arow { display: grid; grid-template-columns: 9.5rem 1.3fr 1.5fr auto; gap: 0.5rem 1rem; align-items: baseline; padding: 0.95rem 0.5rem; border-bottom: 1px solid var(--line); transition: background-color 250ms, color 250ms, padding 500ms var(--ease-out); }
+/* Fixed tracks, so date, title, venue, city and role line up on every row. The role track fits the
+   longest label ("Co-organised by Genesis"); as 'auto' it was sized row by row and moved the venue. */
+.arow { display: grid; grid-template-columns: 9.5rem minmax(0, 1fr) minmax(0, 1.2fr) 11.75rem; gap: 0.5rem 1rem; align-items: baseline; padding: 0.95rem 0.5rem; border-bottom: 1px solid var(--line); transition: background-color 250ms, color 250ms, padding 500ms var(--ease-out); }
 .arow:hover { background: var(--ink); color: var(--paper); padding-inline: 1.25rem 0.75rem; }
 .arow:hover .tag { border-color: rgba(242, 238, 230, 0.5); }
 .arow__date { color: var(--fg-3); font-size: 0.72rem; }
-.arow:hover .arow__date, .arow:hover .arow__venue { color: rgba(242, 238, 230, 0.7); }
+.arow:hover .arow__date, .arow:hover .arow__place { color: rgba(242, 238, 230, 0.7); }
 .arow__title { font-size: var(--step-1); font-weight: 650; letter-spacing: -0.02em; }
-.arow__venue { color: var(--fg-2); font-size: 0.95rem; }
+.arow__place { display: grid; grid-template-columns: minmax(0, 1fr) 6.75rem; column-gap: 1rem; color: var(--fg-2); font-size: 0.95rem; }
+.arow__sep { display: none; }
+@media (max-width: 1180px) { .arow { grid-template-columns: 8.75rem minmax(0, 1.2fr) minmax(0, 1fr) 11.75rem; } .arow__place { grid-template-columns: minmax(0, 1fr); } }
 .peek { position: fixed; left: 0; top: 0; z-index: 30; margin: 1.25rem 0 0 1.25rem; display: flex; flex-direction: column; gap: 0.35rem; padding: 1rem 1.25rem; min-width: 12rem; background: var(--amber); color: var(--ink); border-radius: 4px; pointer-events: none; visibility: hidden; transform-origin: 0 0; }
 .peek[data-role='Organiser'] { background: var(--violet); }
 .peek__cat { font-size: var(--step-2); }
-@media (max-width: 860px) { .feat, .archive__group, .archive__bar { grid-template-columns: 1fr; } .archive__year { position: static; } .arow { grid-template-columns: 1fr auto; } .arow__date, .arow__venue { grid-column: 1 / -1; } .filters__row { grid-template-columns: 1fr; } }
+@media (max-width: 860px) { .feat, .archive__group, .archive__bar { grid-template-columns: 1fr; } .archive__year { position: static; } .arow { grid-template-columns: 1fr auto; } .arow__date, .arow__place { grid-column: 1 / -1; } .arow__place { display: block; } .arow__sep { display: inline; } .arow .is-named { display: none; } .filters__row { grid-template-columns: 1fr; } .archive__tools .search, .archive__tools .search input { width: 100%; } }
 
 /* delhi */
 .cd { display: grid; grid-template-columns: repeat(4, auto) 1fr; gap: 1rem clamp(1rem, 3vw, 3rem); align-items: end; margin-top: clamp(2.5rem, 6vw, 5rem); }
@@ -177,30 +181,34 @@
 @media (max-width: 760px) { .happened { grid-template-columns: 1fr; } .act { grid-template-columns: 4.5rem 1.2rem 1fr; } .sched__spine { left: 5.25rem; } .act__time .faint { display: none; } }
 
 /* gallery */
-.dragfield { position: relative; height: min(82vh, 760px); overflow: hidden; cursor: grab; touch-action: none; user-select: none; border-block: 1px solid var(--line); outline-offset: -4px; }
+/* The field sits inside the page gutters, in a frame of its own, so nothing runs off the screen edge. */
+.dragsec { padding-bottom: clamp(2.5rem, 6vw, 5rem); }
+.dragfield { position: relative; height: min(70vh, 640px); overflow: hidden; cursor: grab; touch-action: none; user-select: none; border: 1px solid var(--line); border-radius: 6px; outline-offset: 3px; }
 .dragfield.is-drag { cursor: grabbing; }
-.dragfield__tile { position: absolute; left: 0; top: 0; overflow: hidden; border-radius: 3px; will-change: transform; }
+/* Tiles are placed from the centre by --x and --y (in cells), so the sheet is laid out before any script runs; the drag code then moves them by transform. */
+.dragfield__tile { position: absolute; left: 50%; top: 50%; width: var(--tile, max(240px, 33.4% - 16px, 52vh - 24px)); aspect-ratio: 3 / 2; overflow: hidden; border-radius: 3px; background: var(--paper-3); transform: translate(calc(-50% + var(--x) * (100% + 16px)), calc(-50% + var(--y) * (100% + 16px))); will-change: transform; }
 .dragfield__tile img { width: 100%; height: 100%; object-fit: cover; pointer-events: none; transition: transform 900ms var(--ease-out), filter 500ms; filter: saturate(0.85); }
 .dragfield__tile:hover img { transform: scale(1.06); filter: none; }
-.dragfield__cap { position: absolute; left: 0.6rem; bottom: 0.5rem; font-size: 0.65rem; color: #fff; text-shadow: 0 1px 8px rgba(0, 0, 0, 0.7); }
-.dragfield__hint { position: absolute; right: var(--gutter); bottom: 1rem; padding: 0.4rem 0.8rem; background: var(--paper); color: var(--ink); border-radius: 999px; font-size: 0.65rem; pointer-events: none; }
-.grid-photos { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: clamp(2rem, 5vw, 5rem) var(--col-gap); }
-.gp { grid-column: span 6; }
+.dragfield__cap { position: absolute; left: 0.5rem; bottom: 0.5rem; padding: 0.15rem 0.45rem; border-radius: 3px; background: rgba(12, 11, 16, 0.72); font-size: 0.65rem; color: var(--paper); }
+.dragfield__hint { position: absolute; right: 0.75rem; bottom: 0.75rem; padding: 0.4rem 0.8rem; background: var(--paper); color: var(--ink); border-radius: 999px; font-size: 0.65rem; pointer-events: none; }
+/* Every photo in a row has the same 3:2 box, reserved in paper tone before it loads, and its caption starts under its left edge. */
+.grid-photos { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: clamp(2rem, 4vw, 4rem) var(--col-gap); }
+.gp { grid-column: span 2; }
+.gp--wide { grid-column: span 3; }
 .gp button { display: block; width: 100%; }
-.gp .frame { aspect-ratio: 3 / 2; border-radius: 3px; }
+.gp .frame { display: block; aspect-ratio: 3 / 2; border-radius: 3px; background: var(--paper-3); }
 .gp .frame img { transition: transform 1.2s var(--ease-out); }
 .gp button:hover img { transform: scale(1.05) !important; }
-.gp--1 { grid-column: 8 / span 5; margin-top: 12vh; }
-.gp--2 { grid-column: 2 / span 4; }
-.gp--3 { grid-column: 7 / span 6; }
-.gp--4 { grid-column: 1 / span 5; margin-top: -6vh; }
+.gp .frame__cap { flex-direction: column; gap: 0.1rem; }
 .lightbox { border: 0; padding: 0; background: transparent; max-width: 96vw; max-height: 96vh; color: var(--paper); }
 .lightbox::backdrop { background: rgba(9, 8, 18, 0.94); }
-.lightbox img { max-width: 96vw; max-height: 84vh; border-radius: 3px; }
+.lightbox img { width: min(96vw, 126vh, 1280px); max-height: 84vh; border-radius: 3px; background: var(--paper-3); }
 .lightbox figcaption { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem; padding-top: 0.75rem; }
 .lightbox__nav { display: flex; gap: 1.25rem; }
 .lightbox__nav button:hover { color: var(--amber); }
-@media (max-width: 760px) { .gp, .gp--1, .gp--2, .gp--3, .gp--4 { grid-column: 1 / -1; margin-top: 0; } }
+@media (max-width: 1023px) { .gp { grid-column: span 3; } .grid-photos--odd .gp:first-child { grid-column: 1 / -1; } }
+@media (max-width: 767px) { .dragfield { height: 60vh; height: 60svh; } .dragfield__tile { width: var(--tile, max(240px, 45svh - 24px)); } }
+@media (max-width: 699px) { .gp, .gp--wide { grid-column: 1 / -1; } }
 
 /* certificates */
 .cert { display: grid; grid-template-columns: 7fr 5fr; gap: 3rem clamp(2rem, 5vw, 5rem); align-items: center; }
