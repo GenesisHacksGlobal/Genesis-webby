@@ -2,7 +2,6 @@ import { useRef } from 'react'
 import { Page } from '../components/layout/Page'
 import { PageHero } from '../components/layout/PageHero'
 import { Button, NextUp, Rich, SectionHead } from '../components/ui/Bits'
-import { stackFx } from '../components/blocks'
 import { useFx } from '../lib/fx'
 import { gsap } from '../lib/motion'
 import { CONTACT, DELHI } from '../data/site'
@@ -20,11 +19,19 @@ const CARDS = [
 
 export default function Values() {
   const ref = useRef<HTMLDivElement>(null)
-  // The cards pile up and dim only on wide screens. On a phone a card is most of the screen, so a
-  // pile would cover the rule being read; there they are a plain list (.rule-card in pages.css).
+  // The cards pile up only on wide screens. On a phone a card is most of the screen, so a pile
+  // would cover the rule being read; there they are a plain list (.rule-card in pages.css).
+  // A card shrinks as the next one covers it and keeps its full colour, so its text always passes
+  // contrast. That is why this page does not use stackFx, which also dims the covered card.
   useFx(ref, (root, reduced) => {
+    if (reduced) return
     const mm = gsap.matchMedia()
-    mm.add('(min-width: 801px)', () => stackFx(root, reduced))
+    mm.add('(min-width: 801px)', () => {
+      const cards = gsap.utils.toArray<HTMLElement>('.rule-card', root)
+      cards.slice(0, -1).forEach((card, i) => {
+        gsap.to(card, { scale: 0.9, ease: 'none', scrollTrigger: { trigger: cards[i + 1], start: 'top bottom', end: 'top 15%', scrub: true } })
+      })
+    })
     return () => mm.revert()
   })
   return (
@@ -60,7 +67,7 @@ export default function Values() {
                 <span className="row__n mono">{two(CODE_OF_CONDUCT.length + 1)}</span>
                 <h3 className="row__title">Report a problem</h3>
                 <p className="row__meta">
-                  At an event, tell any organiser straight away. Afterwards, email <a className="ul" href={`mailto:${CONTACT.conduct}`}>{CONTACT.conduct}</a> or call <a className="ul" href={CONTACT.phoneHref}>{CONTACT.phone}</a>.
+                  At an event, tell any organiser straight away. Afterwards, email <a className="ul" href={`mailto:${CONTACT.conduct}`}>{CONTACT.conduct}</a> or call <a className="ul" style={{ whiteSpace: 'nowrap' }} href={CONTACT.phoneHref}>{CONTACT.phone}</a>.
                 </p>
               </div>
             </div>
