@@ -1,5 +1,6 @@
 import { useId, type ReactNode, type ChangeEvent, type MouseEvent } from 'react'
 import { Link } from 'react-router-dom'
+import { CONTACT } from '../../data/site'
 import { HONEYPOT, fieldId } from '../../lib/forms'
 import { scrollToY } from '../../lib/scroll'
 
@@ -46,11 +47,15 @@ export function Field({ label, name, value, onChange, type = 'text', required, e
         <textarea {...common} placeholder=" " rows={5} />
       ) : as === 'select' ? (
         <select {...common}>
-          {options.map((o, i) => (
-            <option key={o} value={i === 0 && o.startsWith('Choose') ? '' : o}>
-              {o}
-            </option>
-          ))}
+          {options.map((o, i) => {
+            // A first option like "Choose one" is a prompt: it has no value, and a required field cannot go back to it.
+            const prompt = i === 0 && o.startsWith('Choose')
+            return (
+              <option key={o} value={prompt ? '' : o} disabled={prompt && required} hidden={prompt && required}>
+                {o}
+              </option>
+            )
+          })}
         </select>
       ) : (
         <input {...common} {...inputProps} type={type} placeholder=" " autoComplete={autoComplete} inputMode={inputMode} />
@@ -92,6 +97,45 @@ export function Choices({ legend, help, name, options, value, onToggle, type = '
         </span>
       )}
     </fieldset>
+  )
+}
+
+/**
+ * "I am 18 or older", on the forms students fill in. Under the DPDP Act a child's data needs
+ * verifiable consent from a parent or guardian, which a form cannot take, so the note sends them
+ * to us instead. api/submit-form.js checks the same thing.
+ */
+export function AgeCheck({ checked, onChange, error, disabled }: { checked: boolean; onChange: (v: boolean) => void; error?: string; disabled?: boolean }) {
+  const uid = useId()
+  return (
+    <div className="agecheck">
+      <label className={`epf__check ${error ? 'has-error' : ''}`}>
+        <input
+          id={fieldId('age')}
+          name="age"
+          type="checkbox"
+          required
+          checked={checked}
+          onChange={(e) => onChange(e.target.checked)}
+          disabled={disabled}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error ? `${uid}-err ${uid}-note` : `${uid}-note`}
+        />
+        <span className="epf__box" aria-hidden="true" />
+        <span>
+          I am 18 or older
+          <span className="req"> *</span>
+        </span>
+      </label>
+      {error && (
+        <span id={`${uid}-err`} className="field__error">
+          {error}
+        </span>
+      )}
+      <p id={`${uid}-note`} className="field__help">
+        Under 18? Ask a parent or guardian to contact us at <a href={CONTACT.emailHref}>{CONTACT.email}</a>.
+      </p>
+    </div>
   )
 }
 

@@ -1,23 +1,29 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { Field, Choices, Honeypot, Legend, PrivacyNote, FormAlert, FormDone } from '../ui/Form'
 import { Button } from '../ui/Button'
 import { useForm, submitForm, readAsBase64, checkEmail, checkPhone, checkUrl, compact, focusFirstInvalid } from '../../lib/forms'
+import { CONTACT, DELHI } from '../../data/site'
 
 const TYPES = ['Event sponsorship', 'Campus or college chapter', 'Community partnership', 'Product, credits or perks']
 const BUDGETS = ['Choose a range', 'Under ₹1 lakh', '₹1–5 lakh', '₹5–15 lakh', '₹15 lakh+', 'Not decided']
 const TIMELINES = ['Choose a timeline', 'This month', '1–3 months', '3–6 months', 'Exploring']
-const EVENTS = ['Hackers Occupied Delhi 2027', 'Independent hackathons', 'Not sure yet']
+const EVENTS = [`${DELHI.name} ${DELHI.edition}`, 'Independent hackathons', 'Not sure yet']
 const GOALS = ['Hiring', 'Developer adoption', 'Brand visibility', 'Other']
 const MAX = 3 * 1024 * 1024
 
 export function PartnerForm() {
   const [params] = useSearchParams()
-  const preset = params.get('event') === 'hackers-occupied-delhi' ? EVENTS[0] : ''
-  const f = useForm({ name: '', email: '', organization: '', phone: '', event: preset, goals: [] as string[], type: TYPES[0], budget: '', timeline: '', website: '', proposal: '', honey: '' })
+  const forDelhi = params.get('event') === DELHI.slug
+  const f = useForm({ name: '', email: '', organization: '', phone: '', event: '', goals: [] as string[], type: TYPES[0], budget: '', timeline: '', website: '', proposal: '', honey: '' })
   const [file, setFile] = useState<File | null>(null)
   const [fileError, setFileError] = useState('')
   const v = f.values
+  // "Sponsor Delhi" links carry ?event=. Pick it after mount: the pre-rendered page has no query string.
+  useEffect(() => {
+    if (forDelhi) f.set('event', EVENTS[0])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [forDelhi])
   const showFile = v.type === 'Event sponsorship' || v.type === 'Community partnership'
 
   const pick = (fl: File | null) => {
@@ -82,7 +88,7 @@ export function PartnerForm() {
   if (f.status === 'success')
     return (
       <FormDone title="Request in. The clock is running.">
-        We reply within 2 business days with a first shortlist or a time for a 30-minute call. If it is urgent, call +91 70433 88006.
+        We reply {CONTACT.replyTime} with a first shortlist or a time for a 30-minute call. If it is urgent, call {CONTACT.phone}.
       </FormDone>
     )
 
