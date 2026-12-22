@@ -33,16 +33,6 @@
 .rule-card__line { grid-column: 7 / -1; align-self: end; font-size: var(--step-2); line-height: 1.25; letter-spacing: -0.02em; }
 @media (max-width: 800px) { .rule-card__title, .rule-card__line { grid-column: 1 / -1; } }
 
-/* team */
-.people { position: relative; margin-top: 2rem; border-top: 1px solid var(--line-strong); }
-.person { display: grid; grid-template-columns: 4rem 1fr auto; align-items: center; gap: 1rem; padding: clamp(1rem, 2.5vw, 2rem) 0; border-bottom: 1px solid var(--line); transition: padding 700ms var(--ease-out), color 300ms; }
-.person__name { font-size: clamp(2.8rem, 10vw, 10rem); }
-.person:hover { padding-left: 2vw; }
-.person:hover .person__name { font-style: normal; color: var(--accent); }
-.person__chip { display: grid; place-items: center; width: clamp(3rem, 6vw, 5rem); aspect-ratio: 1; border-radius: 50%; color: var(--ink); font-weight: 700; }
-.people__badge { position: absolute; left: 0; top: 0; width: 11rem; height: 11rem; margin: -5.5rem 0 0 -5.5rem; display: grid; place-items: center; border-radius: 50%; color: var(--ink); font-size: 3.4rem; pointer-events: none; transform: scale(0); z-index: 3; }
-@media (hover: hover) and (pointer: fine) { .person__chip { opacity: 0; } }
-
 /* partner + forms */
 .spec { display: grid; grid-template-columns: 1fr 1fr; gap: 3rem var(--col-gap); align-items: end; }
 .spec__head { display: flex; flex-direction: column; gap: 1.25rem; }
@@ -405,13 +395,6 @@
   }
   .pdock.is-on { transform: translateY(0); }
 }
-
-/* GEN-020: team entries carry role, bio, photo and LinkedIn when team.json has them; the hover
-   badge sits beside the pointer instead of over the name. */
-.person__body { display: flex; flex-direction: column; gap: 0.5rem; min-width: 0; }
-.person__meta { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; align-items: baseline; color: var(--fg-2); }
-.person__photo { width: clamp(3rem, 8vw, 7rem); aspect-ratio: 1; border-radius: 50%; object-fit: cover; }
-.people__badge { width: 6rem; height: 6rem; margin: -7rem 0 0 1.5rem; font-size: 2rem; }
 
 /* GEN-040: Delhi date note while dates are unconfirmed */
 .cd--tbc { grid-template-columns: auto 1fr; }

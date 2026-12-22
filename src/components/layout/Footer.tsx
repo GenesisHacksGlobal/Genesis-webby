@@ -1,9 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { gsap, ScrollTrigger, isReduced, setMotionPreference, subscribeMotion } from '../../lib/motion'
 import { useFx } from '../../lib/fx'
 import { scrollToY } from '../../lib/scroll'
-import { CONTACT, SOCIALS } from '../../data/site'
+import { metaFor } from '../../data/routes'
+import { COPYRIGHT_YEAR, FOOTERS } from '../../data/footer'
+import { CONTACT, DELHI, SOCIALS } from '../../data/site'
+import { delhiYY } from '../../data/words'
+import { Rich } from '../ui/Bits'
 import { Button } from '../ui/Button'
 
 const COLS = [
@@ -11,7 +15,7 @@ const COLS = [
     title: 'Events',
     links: [
       { to: '/events', label: 'Events archive' },
-      { to: '/events/hackers-occupied-delhi', label: "Hackers Occupied Delhi '27" },
+      { to: DELHI.path, label: `${DELHI.name} '${delhiYY}` },
       { to: '/gallery', label: 'Gallery' },
     ],
   },
@@ -36,12 +40,19 @@ const COLS = [
 ]
 
 /**
- * The footer is the last beat of every page: the ask, the people to ask, and a wordmark
- * that rises letter by letter as the page runs out.
+ * The footer is the last beat of every page: a heading and a way to reach us that fit the page
+ * (FOOTERS in data/footer.ts, picked by each route in data/routes.ts), and a wordmark that rises
+ * letter by letter as the page runs out.
  */
 export function Footer() {
   const ref = useRef<HTMLElement>(null)
-  const [reduced, setReduced] = useState(isReduced)
+  // Fixed at mount. App mounts a new footer with each page, once the curtain has covered; reading
+  // the live path would swap the heading on the page the visitor is still leaving.
+  const { pathname } = useLocation()
+  const [copy] = useState(() => FOOTERS[metaFor(pathname).footer ?? 'sponsor'])
+  const address = CONTACT[copy.mail]
+  // Off until mounted: the pre-rendered page cannot know the visitor's setting.
+  const [reduced, setReduced] = useState(false)
 
   useFx(ref, (root, red) => {
     if (red) return
@@ -55,7 +66,10 @@ export function Footer() {
   })
 
   // Reflects the OS setting too, live.
-  useEffect(() => subscribeMotion(setReduced), [])
+  useEffect(() => {
+    setReduced(isReduced())
+    return subscribeMotion(setReduced)
+  }, [])
 
   /*
    * The preference applies at once (CSS transitions, smooth scroll, the cursor, every page
@@ -73,28 +87,37 @@ export function Footer() {
       <div className="ftr__inner wrap">
         <div className="ftr__top">
           <p className="mono faint" data-fx="fade">
-            Sponsoring Hackers Occupied Delhi 2027?
+            {copy.kicker}
           </p>
           <h2 className="ftr__title display" data-fx="lines">
-            Partner with <em className="serif">Genesis.</em>
+            <Rich text={copy.title} />
           </h2>
           <div className="ftr__contact" data-fx="stagger">
-            <a href={`mailto:${CONTACT.email}`} className="ftr__big" data-cursor="Write">
-              {CONTACT.email}
-            </a>
-            <a href={CONTACT.phoneHref} className="ftr__big" data-cursor="Call">
-              {CONTACT.phone}
-            </a>
-            <p className="mono faint">We reply {CONTACT.replyTime}.</p>
+            <ul className="ftr__lines">
+              <li>
+                <a href={`mailto:${address}`} className="ftr__big" data-cursor="Write">
+                  {address}
+                </a>
+              </li>
+              {copy.phone && (
+                <li>
+                  <a href={CONTACT.phoneHref} className="ftr__big" data-cursor="Call">
+                    {CONTACT.phone}
+                  </a>
+                </li>
+              )}
+            </ul>
+            <p className="mono faint">{copy.note}</p>
           </div>
-          <div className="ftr__actions" data-fx="fade">
-            <Button to="/partner" variant="accent">
-              Sponsor an event
-            </Button>
-            <Button to="/events/hackers-occupied-delhi" variant="ghost">
-              About Delhi 2027
-            </Button>
-          </div>
+          <ul className="ftr__actions" data-fx="fade">
+            {copy.actions.map((a, i) => (
+              <li key={a.to}>
+                <Button to={a.to} variant={i === 0 ? 'accent' : 'ghost'}>
+                  {a.label}
+                </Button>
+              </li>
+            ))}
+          </ul>
         </div>
 
         <div className="ftr__cols" data-fx="stagger">
@@ -135,9 +158,15 @@ export function Footer() {
         </div>
 
         <div className="ftr__bottom mono">
-          <span>© 2026 Genesis Hacks</span>
-          <Link to="/terms">Terms</Link>
-          <Link to="/privacy">Privacy</Link>
+          <p>© {COPYRIGHT_YEAR} Genesis Hacks</p>
+          <ul className="ftr__legal">
+            <li>
+              <Link to="/terms">Terms</Link>
+            </li>
+            <li>
+              <Link to="/privacy">Privacy</Link>
+            </li>
+          </ul>
           <button type="button" onClick={toggleMotion} aria-pressed={reduced}>
             Reduce motion: {reduced ? 'On' : 'Off'}
           </button>

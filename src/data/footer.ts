@@ -44,7 +44,7 @@ export const FOOTERS: Record<FooterKind, FooterCopy> = {
     phone: false,
     note: reply,
     actions: [
-      { to: '/careers#apply', label: 'Apply to join' },
+      { to: '/careers#apply', label: 'Tell us about you' },
       { to: '/careers#areas', label: 'Ways to join' },
     ],
   },
@@ -64,7 +64,7 @@ export const FOOTERS: Record<FooterKind, FooterCopy> = {
     title: 'Something wrong *at an event?*',
     mail: 'conduct',
     phone: true,
-    note: reply,
+    note: `At an event, tell any organiser straight away. ${reply}`,
     actions: [
       { to: '/values#code-of-conduct', label: 'Read the code of conduct' },
       { to: '/contact', label: 'Contact' },
@@ -88,7 +88,7 @@ export const FOOTERS: Record<FooterKind, FooterCopy> = {
     phone: false,
     note: `Tell us which topic you need next. ${reply}`,
     actions: [
-      { to: '/guide', label: 'All guides' },
+      { to: '/guide#all-guides', label: 'All guides' },
       { to: '/collaborate', label: 'Work with Genesis' },
     ],
   },
