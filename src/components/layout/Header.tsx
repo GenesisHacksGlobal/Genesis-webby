@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
-import { NAV } from '../../data/routes'
+import { metaFor, NAV, NOT_FOUND } from '../../data/routes'
 import { Roll } from '../ui/Button'
 import { onCoverChange } from '../../lib/transition'
 import { Menu } from './Menu'
@@ -15,6 +15,11 @@ export const PAGE_EVENT = 'gh:page'
 function istClock() {
   return new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Kolkata', hour12: false }).format(new Date())
 }
+
+/** Routes whose first screen is dark. Only the pre-rendered header uses this; after that the bar is sampled. */
+const DARK_FIRST = new Set(['/events/hackers-occupied-delhi', '/events/hackers-occupied-pune', '/gallery'])
+const firstTone = (pathname: string): Tone =>
+  DARK_FIRST.has(pathname.replace(/\/+$/, '')) || metaFor(pathname) === NOT_FOUND ? 'dark' : 'light'
 
 const themeTone = (theme?: string | null): Tone => (theme && DARK.has(theme) ? 'dark' : 'light')
 
@@ -61,9 +66,10 @@ function sampleUnderBar(y: number): { tone: Tone; bg: string } | null {
  * page has scrolled past the bar.
  */
 export function Header() {
-  // Not read from the DOM while rendering: there is no document on the server, and the first client
-  // render must match the server HTML. The layout effect below samples the real tone before paint.
-  const [tone, setTone] = useState<Tone>('light')
+  const { pathname } = useLocation()
+  // From the route, not the DOM: there is no document on the server, and the first client render
+  // must match the server HTML. The layout effect below samples the real tone before paint.
+  const [tone, setTone] = useState<Tone>(() => firstTone(pathname))
   const [backing, setBacking] = useState('')
   const [hidden, setHidden] = useState(false)
   const [scrolled, setScrolled] = useState(false)
@@ -71,7 +77,6 @@ export function Header() {
   const [clock, setClock] = useState(istClock)
   const ref = useRef<HTMLElement>(null)
   const menuBtn = useRef<HTMLButtonElement>(null)
-  const { pathname } = useLocation()
 
   useEffect(() => {
     const t = window.setInterval(() => setClock(istClock()), 15_000)
