@@ -199,7 +199,8 @@
 .grid-photos { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: clamp(2rem, 4vw, 4rem) var(--col-gap); }
 .gp { grid-column: span 2; }
 .gp--wide { grid-column: span 3; }
-.gp button { display: block; width: 100%; }
+/* The tone is on the button too: the reveal clips .frame, background and all, which left a blank gap above the caption until it played. */
+.gp button { display: block; width: 100%; border-radius: 3px; background: var(--paper-3); }
 .gp .frame { display: block; aspect-ratio: 3 / 2; border-radius: 3px; background: var(--paper-3); }
 .gp .frame img { transition: transform 1.2s var(--ease-out); }
 .gp button:hover img { transform: scale(1.05) !important; }
