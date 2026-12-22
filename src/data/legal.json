@@ -1,6 +1,14 @@
 {
+  "operator": {
+    "name": "Harshil Srivastav",
+    "tradingAs": "Genesis Hacks",
+    "form": "sole proprietor",
+    "address": null,
+    "grievanceOfficer": null,
+    "courtCity": null
+  },
   "privacy": {
-    "updated": "Last updated 9 December 2026",
+    "updated": "Last updated 21 December 2026",
     "lead": "What we collect through this site, why, who helps us process it, and how to see, correct or delete your data.",
     "toc": [
       {
@@ -67,7 +75,7 @@
           {
             "t": "p",
             "parts": [
-              "Genesis Hacks (“Genesis”, “we”, “us”) runs the website at www.genesishacks.com. Genesis connects companies with India's student hackathon and builder community. We curate brand partnerships with independent hackathons and run our own series, Hackers Occupied."
+              "{operator} (“Genesis”, “we”, “us”), runs the website at www.genesishacks.com. Genesis connects companies with India's student hackathon and builder community. We curate brand partnerships with independent hackathons and run our own series, Hackers Occupied."
             ]
           },
           {
@@ -87,8 +95,8 @@
             "parts": [
               "We collect what you type into our forms so we can reply to you, we never sell it, our analytics are cookieless and only count visits in aggregate, and you can ask us to see, correct or delete your data at any time by writing to",
               {
-                "text": "partner@genesishacks.com",
-                "href": "mailto:partner@genesishacks.com"
+                "text": "{privacy}",
+                "href": "mailto:{privacy}"
               },
               "."
             ]
@@ -115,7 +123,7 @@
                 "Why"
               ],
               [
-                "Contact (home page and /contact)",
+                "Contact (/contact)",
                 "Name, email, who you are reaching out as, your message",
                 "To reply to you"
               ],
@@ -125,13 +133,18 @@
                 "To understand and answer a sponsorship or partnership enquiry"
               ],
               [
+                "Event partner application (/partner)",
+                "Name, email, phone, your role in the team, a shared team email (optional), college or community, details of the event such as dates, venue, size and costs, a delivery address with the receiver’s name and phone (optional), a link to your deck (optional), how you heard about us, your questions",
+                "To match sponsors, judges and mentors to your event, and to contact you about it"
+              ],
+              [
                 "Collaborate (/collaborate)",
                 "Name, email, phone or WhatsApp (optional), organisation or event, type of collaboration, website, your message",
                 "To discuss co-hosting, judging, mentoring or listing your event"
               ],
               [
                 "Join the crew (/careers)",
-                "Name, email, phone, the area you want to work in, experience, portfolio link, your message",
+                "Name, email, phone, city, the area you want to work in, experience, portfolio link, your message",
                 "To consider you for volunteer or paid work at our events"
               ],
               [
@@ -235,13 +248,12 @@
           {
             "t": "p",
             "parts": [
-              "A small number of service providers (Data Processors) handle data on our behalf, under contract and only to provide their service to us:",
-              "Service providers that process personal data for Genesis Hacks"
+              "A small number of service providers (Data Processors) handle data on our behalf, under contract and only to provide their service to us:"
             ]
           },
           {
             "t": "table",
-            "caption": null,
+            "caption": "Service providers that process personal data for Genesis Hacks",
             "rows": [
               [
                 "Provider",
@@ -265,7 +277,7 @@
               ],
               [
                 "Hostinger",
-                "Hosts the mailbox for partner@genesishacks.com",
+                "Hosts the mailbox for {email}",
                 "Email provider for our domain"
               ],
               [
@@ -309,7 +321,7 @@
                 "Uploaded decks and files: up to 12 months, then deleted."
               ],
               [
-                "Certificate checks: not stored. The participant list itself is kept as one-way hashes of each registered email and phone pair."
+                "Certificate checks: we do not keep the email or phone you type. To limit repeated attempts we keep salted, one-way hashes of the email and your IP address. The participant list itself is kept as one-way hashes of each registered email and phone pair."
               ],
               [
                 "Analytics: aggregated visit and event counts, kept by Vercel in line with its Web Analytics retention. They contain no names, emails or form content."
@@ -362,11 +374,11 @@
             "parts": [
               "To use any of these rights, email",
               {
-                "text": "partner@genesishacks.com",
-                "href": "mailto:partner@genesishacks.com?subject=Data%20request"
+                "text": "{privacy}",
+                "href": "mailto:{privacy}?subject=Data%20request"
               },
               "with the subject “Data request”. We reply",
-              "within 2 business days",
+              "{replyTime}",
               ". We may ask you to confirm it is really you before we act."
             ]
           },
@@ -433,7 +445,15 @@
             "t": "ul",
             "items": [
               [
-                "The forms on this site are meant for adults. If you are under 18, please ask a parent or guardian to contact us for you."
+                "The forms on this site are meant for adults. The forms that students fill in ask you to tick “I am 18 or older” before you can send them, and we keep that answer with your message."
+              ],
+              [
+                "If you are under 18, please ask a parent or guardian to contact us for you at",
+                {
+                  "text": "{email}",
+                  "href": "mailto:{email}"
+                },
+                "."
               ],
               [
                 "Registration for student events such as Hackers Occupied needs verifiable consent from a parent or guardian for any participant under 18."
@@ -444,8 +464,8 @@
               [
                 "If we learn that we hold a child’s data without that consent, we delete it. Parents and guardians can write to ",
                 {
-                  "text": "partner@genesishacks.com",
-                  "href": "mailto:partner@genesishacks.com"
+                  "text": "{privacy}",
+                  "href": "mailto:{privacy}"
                 },
                 " at any time."
               ]
@@ -489,21 +509,33 @@
           {
             "t": "p",
             "parts": [
-              "Grievance Officer, Genesis Hacks",
+              "{grievanceOfficer}",
               "/",
               "Email:",
               {
-                "text": "partner@genesishacks.com",
-                "href": "mailto:partner@genesishacks.com?subject=Grievance"
+                "text": "{privacy}",
+                "href": "mailto:{privacy}?subject=Grievance"
               },
               "/",
               "Phone:",
               {
-                "text": "+91 70433 88006",
-                "href": "tel:+917043388006"
-              },
+                "text": "{phone}",
+                "href": "{phoneHref}"
+              }
+            ]
+          },
+          {
+            "t": "p",
+            "needs": "address",
+            "parts": [
+              "Postal address: {address}"
+            ]
+          },
+          {
+            "t": "p",
+            "parts": [
               "We reply to every grievance",
-              "within 2 business days",
+              "{replyTime}",
               "and keep you updated until it is resolved. See also our",
               {
                 "text": "terms of service",
@@ -528,8 +560,8 @@
             "t": "p",
             "parts": [
               {
-                "text": "Email partner@genesishacks.com",
-                "href": "mailto:partner@genesishacks.com"
+                "text": "Email {privacy}",
+                "href": "mailto:{privacy}"
               },
               {
                 "text": "Read the terms of service",
@@ -542,7 +574,7 @@
     ]
   },
   "terms": {
-    "updated": "Last updated 13 October 2026",
+    "updated": "Last updated 21 December 2026",
     "lead": "The rules for using genesishacks.com, sending us enquiries and taking part in Genesis events.",
     "toc": [
       {
@@ -614,7 +646,14 @@
           {
             "t": "p",
             "parts": [
-              "These terms apply when you use www.genesishacks.com (the “site”), which is run by Genesis Hacks, India (“Genesis”, “we”, “us”). By using the site you agree to them. If you do not agree, please do not use the site."
+              "These terms apply when you use www.genesishacks.com (the “site”), which is run from India by {operator} (“Genesis”, “we”, “us”). By using the site you agree to them. If you do not agree, please do not use the site."
+            ]
+          },
+          {
+            "t": "p",
+            "needs": "address",
+            "parts": [
+              "Postal address: {address}"
             ]
           },
           {
@@ -664,7 +703,12 @@
           {
             "t": "p",
             "parts": [
-              "Each event has its own registration process, rules and code of conduct, which apply alongside these terms when you take part."
+              "Each event has its own registration process, rules and code of conduct, which apply alongside these terms when you take part. To report a conduct problem at a Genesis event, email",
+              {
+                "text": "{conduct}",
+                "href": "mailto:{conduct}"
+              },
+              "."
             ]
           }
         ]
@@ -734,7 +778,7 @@
           {
             "t": "p",
             "parts": [
-              "We reply to genuine enquiries within 2 business days."
+              "We reply to genuine enquiries {replyTime}."
             ]
           }
         ]
@@ -754,8 +798,8 @@
             "parts": [
               "Photos and videos are taken at Genesis events and may appear on this site and our social channels. If you appear in one and want it removed, email",
               {
-                "text": "partner@genesishacks.com",
-                "href": "mailto:partner@genesishacks.com"
+                "text": "{conduct}",
+                "href": "mailto:{conduct}"
               },
               "and we will take it down."
             ]
@@ -835,7 +879,7 @@
           {
             "t": "p",
             "parts": [
-              "These terms are governed by the laws of India, and disputes about them are subject to the jurisdiction of the courts in India."
+              "These terms are governed by the laws of India, and disputes about them are subject to the jurisdiction of {courts}."
             ]
           }
         ]
@@ -855,16 +899,16 @@
             "parts": [
               "Questions:",
               {
-                "text": "partner@genesishacks.com",
-                "href": "mailto:partner@genesishacks.com"
+                "text": "{email}",
+                "href": "mailto:{email}"
               },
               "or",
               {
-                "text": "+91 70433 88006",
-                "href": "tel:+917043388006"
+                "text": "{phone}",
+                "href": "{phoneHref}"
               },
               ". We reply",
-              "within 2 business days",
+              "{replyTime}",
               "."
             ]
           },
@@ -872,8 +916,8 @@
             "t": "p",
             "parts": [
               {
-                "text": "Email partner@genesishacks.com",
-                "href": "mailto:partner@genesishacks.com"
+                "text": "Email {email}",
+                "href": "mailto:{email}"
               },
               {
                 "text": "Read the privacy policy",

@@ -108,7 +108,7 @@ export function Menu({ open, onClose, trigger }: { open: boolean; onClose: () =>
           ))}
           <div className="menu__group menu__fade">
             <p className="mono faint">Talk to a human</p>
-            <a className="menu__sub" href={`mailto:${CONTACT.email}`}>
+            <a className="menu__sub" href={CONTACT.emailHref}>
               {CONTACT.email}
             </a>
             <a className="menu__sub" href={CONTACT.phoneHref}>

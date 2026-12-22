@@ -5,6 +5,7 @@ import { PageHero } from '../components/layout/PageHero'
 import { Button, ContactLines, Kicker, NextUp, SectionHead } from '../components/ui/Bits'
 import { InquiryForm } from '../components/forms/InquiryForm'
 import { useFx } from '../lib/fx'
+import { capital, numberWord, two } from '../data/words'
 
 const WAYS = [
   ['Co-host a hackathon', 'Your campus or community runs the event; we help with sponsors, judges and mentors.'],
@@ -26,11 +27,11 @@ export default function Collaborate() {
         />
         <section className="section theme-ink" data-theme="ink">
           <div className="wrap">
-            <SectionHead n="01" kicker="Four seats at the table" title="Ways to *collaborate*" />
+            <SectionHead n="01" kicker={`${capital(numberWord(WAYS.length))} seats at the table`} title="Ways to *collaborate*" />
             <div className="rows ways" data-fx="stagger">
               {WAYS.map(([t, line], i) => (
                 <Link key={t} to={i < 3 ? '/partner?form=event#partner-form' : '/collaborate#collaborate-form'} className="row row--3 way" data-cursor={i < 3 ? 'Apply' : 'Pitch it'}>
-                  <span className="row__n mono">0{i + 1}</span>
+                  <span className="row__n mono">{two(i + 1)}</span>
                   <h3 className="row__title way__title display">{t}</h3>
                   <p className="row__meta">{line}</p>
                 </Link>

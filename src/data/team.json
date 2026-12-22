@@ -2,25 +2,25 @@
   {
     "id": "01",
     "name": "Harshil",
-    "initials": "H",
-    "color": "#c4b5fd"
+    "role": null,
+    "photo": null
   },
   {
     "id": "02",
     "name": "Moksha Kohli",
-    "initials": "MK",
-    "color": "#86efac"
+    "role": null,
+    "photo": null
   },
   {
     "id": "03",
     "name": "Aditya Jain",
-    "initials": "AJ",
-    "color": "#f9a8d4"
+    "role": null,
+    "photo": null
   },
   {
     "id": "04",
     "name": "Garvit Prakash",
-    "initials": "GP",
-    "color": "#7dd3fc"
+    "role": null,
+    "photo": null
   }
 ]

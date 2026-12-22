@@ -5,7 +5,7 @@ import { PageHero } from '../components/layout/PageHero'
 import { Button, ContactLines, Kicker } from '../components/ui/Bits'
 import { InquiryForm } from '../components/forms/InquiryForm'
 import { useFx } from '../lib/fx'
-import { DELHI, SOCIALS } from '../data/site'
+import { CONTACT, DELHI, SOCIALS } from '../data/site'
 
 export default function Contact() {
   const ref = useRef<HTMLDivElement>(null)
@@ -15,11 +15,15 @@ export default function Contact() {
       <div ref={ref}>
         <PageHero
           title={'Contact\n*Genesis.*'}
-          lead="Sponsors and partners: email partner@genesishacks.com or call +91 70433 88006. Students and campus communities: use the form below. We reply within 2 business days."
+          lead={
+            <>
+              Sponsors and partners: email <a className="ul" href={CONTACT.emailHref}>{CONTACT.email}</a> or call <a className="ul" style={{ whiteSpace: 'nowrap' }} href={CONTACT.phoneHref}>{CONTACT.phone}</a>. Students and campus communities: use the form below. We reply {CONTACT.replyTime}.
+            </>
+          }
           actions={
             <>
               <Button to="/partner">Sponsor an event</Button>
-              <Button to={DELHI.path} variant="ghost">Hackers Occupied Delhi 2027</Button>
+              <Button to={DELHI.path} variant="ghost">{DELHI.name} {DELHI.edition}</Button>
             </>
           }
         />
@@ -32,12 +36,12 @@ export default function Contact() {
               </h2>
               <div data-fx="fade">
                 <h3 className="mono faint">Sponsors and partners</h3>
-                <p className="muted" style={{ margin: '0.5rem 0 1rem' }}>Email or call us directly. If you are looking at Hackers Occupied Delhi 2027, say so and we will send the details.</p>
+                <p className="muted" style={{ margin: '0.5rem 0 1rem' }}>Email or call us directly. If you are looking at {DELHI.name} {DELHI.edition}, say so and we will send the details.</p>
                 <ContactLines />
               </div>
               <div data-fx="fade">
                 <h3 className="mono faint">Students and campus communities</h3>
-                <p className="muted" style={{ marginTop: '0.5rem' }}>Use the form. We reply within 2 business days.</p>
+                <p className="muted" style={{ marginTop: '0.5rem' }}>Use the form. We reply {CONTACT.replyTime}.</p>
               </div>
               <div data-fx="fade">
                 <h3 className="mono faint">Follow</h3>

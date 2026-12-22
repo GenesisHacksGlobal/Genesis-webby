@@ -1,5 +1,8 @@
 import { CITIES_LABEL, CONTACT, DELHI, daysToDelhi, EVENT_HOURS, EVENT_TOTALS, GALLERY, HEADLINE, PUNE, TEAM, clockStamp, wallTime } from './site'
 import guide from './guide.json'
+import type { FooterKind } from './footer'
+import { RULES } from './values'
+import { capital, countOf, delhiShort, delhiWhen } from './words'
 
 export type RouteMeta = {
   title: string
@@ -15,6 +18,10 @@ export type RouteMeta = {
   noindex?: boolean
   /** Route-specific share image (absolute path under public/). Falls back to the site default. */
   image?: string
+  /** Which footer copy closes the page (FOOTERS in footer.ts). Unset means 'sponsor'. */
+  footer?: FooterKind
+  /** The top of the page is dark, so the header starts light on dark, in the pre-rendered HTML too. */
+  dark?: boolean
 }
 
 /** A route's stamp on the story clock. Throws if the hour is off the clock, so the build fails. */
@@ -25,13 +32,8 @@ function stampAt(hour: number) {
 /** Stamp plus a curtain line that opens with the wall time: at(6, 'Every room so far.') → 'Sat 15:00. Every room so far.' */
 const at = (hour: number, words: string) => ({ ...stampAt(hour), line: `${wallTime(hour)}. ${words}` })
 
-/** DELHI.when mid-sentence: a leading 'Late' or 'Mid' goes lower-case; a month name keeps its capital. */
-const delhiWhen = /^(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)/.test(DELHI.when) ? DELHI.when : DELHI.when.replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase())
-/** The same without its bracketed note: 'late January 2027'. */
+/** delhiWhen without its bracketed note: 'late January 2027'. */
 const delhiWhenBare = delhiWhen.replace(/\s*\([^)]*\)$/, '')
-const NUMBER_WORDS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten']
-/** 6 → 'six tracks' */
-const trackCount = (n: number) => `${NUMBER_WORDS[n] ?? n} track${n === 1 ? '' : 's'}`
 
 // Count down only once the dates are confirmed; until then the stamp names the month (DELHI.stamp).
 const delhiStamp = () => {
@@ -53,12 +55,12 @@ export const ROUTES: Record<string, RouteMeta> = {
   '/values': {
     title: 'How we run events | Genesis Hacks',
     description: 'The principles Genesis follows when it runs or partners on a hackathon.',
-    ...at(2, 'Rules, read aloud.'), label: 'House rules',
+    ...at(2, 'Rules, read aloud.'), label: 'House rules', footer: 'conduct',
   },
   '/team': {
     title: 'Team | Genesis Hacks',
     description: 'The people who run Genesis Hacks.',
-    ...at(3, 'Meet the crew.'), label: 'Team',
+    ...at(3, 'Meet the crew.'), label: 'Team', footer: 'team',
   },
   '/events': {
     title: 'Events archive | Genesis Hacks',
@@ -68,12 +70,12 @@ export const ROUTES: Record<string, RouteMeta> = {
   '/events/hackers-occupied-pune': {
     title: 'Hackers Occupied Pune 2026 recap | Genesis Hacks',
     description: `${PUNE.name} took place on ${PUNE.when} at ${PUNE.shortWhere}. Schedule, photos and participant certificates.`,
-    ...at(12, `The lab floor, ${PUNE.shortWhere}.`), label: 'Pune',
+    ...at(12, `The lab floor, ${PUNE.shortWhere}.`), label: 'Pune', dark: true,
   },
   '/gallery': {
     title: 'Photos from Hackers Occupied Pune | Genesis Hacks',
     description: `Photos from ${PUNE.name}, ${PUNE.when} at ${PUNE.shortWhere}.`,
-    ...at(18, "Someone's taking photos."), label: 'Gallery',
+    ...at(18, "Someone's taking photos."), label: 'Gallery', dark: true,
   },
   '/partner': {
     title: 'Sponsor a hackathon in India | Genesis Hacks',
@@ -83,12 +85,12 @@ export const ROUTES: Record<string, RouteMeta> = {
   '/collaborate': {
     title: 'Co-host, judge or mentor | Genesis Hacks',
     description: 'Co-host a hackathon with Genesis, run a track, list your event, or judge and mentor at one.',
-    ...at(19, 'Pull up a chair.'), label: 'Collaborate',
+    ...at(19, 'Pull up a chair.'), label: 'Collaborate', footer: 'organiser',
   },
   '/careers': {
     title: 'Join the crew | Genesis Hacks',
     description: 'Help Genesis run hackathons across India. Tell us what you want to work on.',
-    ...at(20, 'We need more hands.'), label: 'Join the crew',
+    ...at(20, 'We need more hands.'), label: 'Join the crew', footer: 'crew',
   },
   '/contact': {
     title: 'Contact | Genesis Hacks',
@@ -98,30 +100,30 @@ export const ROUTES: Record<string, RouteMeta> = {
   '/guide': {
     title: 'How to run a hackathon: a practical guide | Genesis Hacks',
     description: 'A practical guide to planning, funding and running a student hackathon in India.',
-    ...at(23, 'Write it down for the next team.'), label: 'Organiser guide',
+    ...at(23, 'Write it down for the next team.'), label: 'Organiser guide', footer: 'guide',
   },
   '/certificates/hackers-occupied-pune': {
     title: 'Hackers Occupied Pune certificates | Genesis Hacks',
     description: 'Participants of Hackers Occupied Pune 2026 can download their certificate with their registered email and phone.',
-    ...at(24, 'Proof you were there.'), label: 'Certificates',
+    ...at(24, 'Proof you were there.'), label: 'Certificates', footer: 'participant',
     noindex: true,
   },
   '/privacy': {
     title: 'Privacy policy | Genesis Hacks',
     description: "How Genesis Hacks collects, uses and protects personal data under India's Digital Personal Data Protection Act, 2023.",
-    ...stampAt(23.5), label: 'Privacy', line: 'The small print, in plain words.',
+    ...stampAt(23.5), label: 'Privacy', line: 'The small print, in plain words.', footer: 'privacy',
   },
   '/terms': {
     title: 'Terms of service | Genesis Hacks',
     description: 'The terms that apply when you use genesishacks.com.',
-    ...stampAt(23.5), label: 'Terms', line: 'The small print, in plain words.',
+    ...stampAt(23.5), label: 'Terms', line: 'The small print, in plain words.', footer: 'terms',
   },
 }
 
 const DELHI_META = (): RouteMeta => ({
   title: `${DELHI.name} ${DELHI.edition} | Genesis Hacks`,
-  description: `${DELHI.name}: ${DELHI.teams} teams, ${trackCount(DELHI.tracks.length)} (${DELHI.tracks.join(', ')}), ${DELHI.format}, ${DELHI.where}, ${delhiWhen}. Sponsor or register interest.`,
-  stamp: delhiStamp(), label: "Delhi '27", line: 'The clock resets in Delhi.',
+  description: `${DELHI.name}: ${DELHI.teams} teams, ${countOf(DELHI.tracks.length, 'track')} (${DELHI.tracks.join(', ')}), ${DELHI.format}, ${DELHI.where}, ${delhiWhen}. Sponsor or register interest.`,
+  stamp: delhiStamp(), label: delhiShort, line: 'The clock resets in Delhi.', dark: true,
 })
 
 export const NOT_FOUND: RouteMeta = {
@@ -129,6 +131,8 @@ export const NOT_FOUND: RouteMeta = {
   description: 'This page does not exist.',
   stamp: 'T+??:??', label: 'Lost', line: "This hour doesn't exist.",
   noindex: true,
+  footer: 'lost',
+  dark: true,
 }
 
 export type GuideArticleMeta = (typeof guide.articles)[number]
@@ -190,7 +194,7 @@ export const NAV = {
       title: 'Events',
       links: [
         { to: '/events', label: 'Archive', note: `${EVENT_TOTALS.events} events listed` },
-        { to: '/events/hackers-occupied-delhi', label: "Delhi '27", note: 'Upcoming' },
+        { to: DELHI.path, label: delhiShort, note: 'Upcoming' },
         { to: '/gallery', label: 'Gallery', note: `${GALLERY.length} photos` },
       ],
     },
@@ -207,7 +211,7 @@ export const NAV = {
       title: 'Genesis',
       links: [
         { to: '/about', label: 'About', note: 'What we do' },
-        { to: '/values', label: 'How we run events', note: 'Six rules' },
+        { to: '/values', label: 'How we run events', note: capital(countOf(RULES.length, 'rule')) },
         { to: '/team', label: 'Team', note: `${TEAM.length} people` },
         { to: '/guide', label: 'Organiser guide', note: `${GUIDE_PUBLISHED.length} full articles` },
       ],

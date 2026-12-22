@@ -1,12 +1,13 @@
 import { useRef, useState } from 'react'
 import { Page } from '../components/layout/Page'
 import { PageHero } from '../components/layout/PageHero'
-import { Button, Kicker, SectionHead } from '../components/ui/Bits'
+import { Button, Kicker, Rich, SectionHead } from '../components/ui/Bits'
 import { CrewForm } from '../components/forms/CrewForm'
 import { useFx } from '../lib/fx'
 import { gsap, isReduced } from '../lib/motion'
 import { scrollToY } from '../lib/scroll'
-import { CAREER_AREAS, DELHI } from '../data/site'
+import { CAREER_AREAS, CONTACT, DELHI } from '../data/site'
+import { delhiRich, delhiShort, delhiWhen, two } from '../data/words'
 
 export default function Careers() {
   const ref = useRef<HTMLDivElement>(null)
@@ -20,7 +21,8 @@ export default function Careers() {
     setActive(i)
     if (!isReduced() && panel.current) gsap.fromTo(panel.current.children, { y: 30, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.7, stagger: 0.05, ease: 'expo.out' })
   }
-  const apply = (value: string) => {
+  // Opens the form with this area picked. There are no open roles here, only areas to help in.
+  const start = (value: string) => {
     setArea(value)
     scrollToY('#apply', { offset: -80 })
   }
@@ -31,10 +33,10 @@ export default function Careers() {
       <div ref={ref}>
         <PageHero
           title={'Join\n*the crew.*'}
-          lead="Help run hackathons across India. Tell us what you want to work on and we reply within 2 business days."
+          lead={`Help run hackathons across India. Tell us what you want to work on and we reply ${CONTACT.replyTime}.`}
           actions={
             <>
-              <Button href="#apply" arrow="down">Apply now</Button>
+              <Button href="#apply" arrow="down">Tell us about you</Button>
               <Button href="#areas" variant="ghost" arrow="down">Areas of work</Button>
             </>
           }
@@ -46,7 +48,7 @@ export default function Careers() {
               <div className="areas__tabs" role="tablist" aria-label="Areas of work">
                 {CAREER_AREAS.map((c, i) => (
                   <button key={c.value} type="button" role="tab" id={`area-tab-${i}`} aria-selected={i === active} aria-controls="area-panel" className={`areas__tab display ${i === active ? 'is-active' : ''}`} onClick={() => pick(i)}>
-                    <span className="mono">0{i + 1}</span>
+                    <span className="mono">{two(i + 1)}</span>
                     {c.title}
                   </button>
                 ))}
@@ -60,8 +62,8 @@ export default function Careers() {
                   ))}
                 </ul>
                 <div>
-                  <Button variant="accent" onClick={() => apply(a.value)} arrow="down">
-                    Apply for {a.title.toLowerCase()}
+                  <Button variant="accent" onClick={() => start(a.value)} arrow="down">
+                    Help with {a.title.toLowerCase()}
                   </Button>
                 </div>
               </div>
@@ -72,23 +74,23 @@ export default function Careers() {
           <div className="wrap endcta">
             <Kicker>Next event</Kicker>
             <h2 className="display" data-fx="lines">
-              Want to help at Hackers Occupied <em className="serif">Delhi 2027?</em>
+              Want to help at <Rich text={delhiRich('?')} />
             </h2>
-            <p className="lead" data-fx="fade">{DELHI.where}, {DELHI.when}. Pick event operations in the form and mention Delhi.</p>
+            <p className="lead" data-fx="fade">{DELHI.where}, {delhiWhen}. Pick event operations in the form and mention Delhi.</p>
             <div data-fx="fade">
-              <Button onClick={() => apply('Event operations')} arrow="down">Apply for Delhi</Button>
+              <Button onClick={() => start('Event operations')} arrow="down">Help at {delhiShort}</Button>
             </div>
           </div>
         </section>
         <section id="apply" className="section formsec">
           <div className="wrap formsec__grid">
             <aside className="formsec__side">
-              <Kicker n="02">Apply</Kicker>
+              <Kicker n="02">Join the crew</Kicker>
               <h2 className="display formsec__title" data-fx="lines">
                 Tell us <em className="serif">about you.</em>
               </h2>
               <p className="lead" data-fx="fade">
-                Questions first? Email <a className="ul" href="mailto:partner@genesishacks.com">partner@genesishacks.com</a>.
+                Questions first? Email <a className="ul" href={CONTACT.emailHref}>{CONTACT.email}</a>.
               </p>
             </aside>
             <div className="formsec__form">
