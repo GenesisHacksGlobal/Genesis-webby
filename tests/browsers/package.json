@@ -1,0 +1,5 @@
+{
+  "private": true,
+  "type": "commonjs",
+  "description": "Makes Playwright load these specs as CommonJS. As ES modules, the data files they import (src/data/site.ts, src/data/routes.ts) fail on their JSON imports: 'needs an import attribute of type: json'."
+}

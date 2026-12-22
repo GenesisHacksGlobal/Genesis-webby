@@ -4,7 +4,9 @@ import { defineConfig, devices } from '@playwright/test'
  * Cross-browser regression suite for genesishacks.com (audit of 19 Dec 2026, pages 19 and 25).
  * How to run it, and what each spec checks: tests/README.md.
  *
- * Local: builds the site and serves dist/ with `vite preview` on PLAYWRIGHT_PORT (default 4173).
+ * Local: builds the site and serves dist/ on PLAYWRIGHT_PORT (default 4173) the way Vercel does, with
+ * its headers, redirects and 404s (tests/browsers/vercel-preview.config.mts). A server already on
+ * that port is reused, build and all: stop it first to test new code.
  * Remote: set PLAYWRIGHT_BASE_URL (production or a Vercel preview) and no server is started.
  */
 const PORT = Number(process.env.PLAYWRIGHT_PORT || 4173)
@@ -44,7 +46,7 @@ export default defineConfig({
   webServer: REMOTE
     ? undefined
     : {
-        command: `npm run build && npx vite preview --port ${PORT} --strictPort`,
+        command: `npm run build && npx vite preview --config tests/browsers/vercel-preview.config.mts --port ${PORT} --strictPort`,
         url: BASE_URL,
         reuseExistingServer: true,
         timeout: 300_000,

@@ -6,7 +6,9 @@
  * Read from vercel.json, so this stays in step with production:
  *  - `redirects`: answer 308 (permanent) or 307 with the new location (/sponsors → /partner, …).
  *  - `headers`: every matching rule's headers on every response (Content-Security-Policy and the rest),
- *    so a CSP violation shows up as a console error here as it would in production.
+ *    so a CSP violation shows up as a console error here as it would in production. One directive is
+ *    left out, `upgrade-insecure-requests`: WebKit applies it to http://localhost too, and would ask
+ *    for every script over https, which nothing serves here.
  *  - `cleanUrls` and `trailingSlash: false`: /about serves about.html; /about/ redirects to /about.
  *  - Unknown URLs get dist/404.html with HTTP 404, as Vercel does.
  *
@@ -35,7 +37,11 @@ function sourceRe(source: string) {
   if (/:[A-Za-z]/.test(source)) throw new Error(`vercel-preview: named parameters are not supported here (${source}); extend sourceRe()`)
   return new RegExp(`^${source}$`)
 }
-const HEADER_RULES = (vercel.headers ?? []).map((r) => ({ re: sourceRe(r.source), headers: r.headers }))
+const withoutUpgrade = (csp: string) => csp.split(/;\s*/).filter((d) => d && d !== 'upgrade-insecure-requests').join('; ')
+const HEADER_RULES = (vercel.headers ?? []).map((r) => ({
+  re: sourceRe(r.source),
+  headers: r.headers.map((h) => (/^content-security-policy$/i.test(h.key) ? { ...h, value: withoutUpgrade(h.value) } : h)),
+}))
 const REDIRECTS = (vercel.redirects ?? []).map((r) => ({ re: sourceRe(r.source), to: r.destination, status: r.permanent === false ? 307 : 308 }))
 
 const isFile = (p: string) => existsSync(p) && statSync(p).isFile()
