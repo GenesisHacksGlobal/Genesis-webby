@@ -1,74 +1,75 @@
 import { useRef } from 'react'
 import { Page } from '../components/layout/Page'
 import { PageHero } from '../components/layout/PageHero'
-import { Button, NextUp, SectionHead } from '../components/ui/Bits'
+import { Button, NextUp, Rich, SectionHead } from '../components/ui/Bits'
 import { stackFx } from '../components/blocks'
 import { useFx } from '../lib/fx'
-import { CONTACT } from '../data/site'
+import { gsap } from '../lib/motion'
+import { CONTACT, DELHI } from '../data/site'
+import { CODE_OF_CONDUCT, RULES } from '../data/values'
+import { delhiRich, numberWord, two } from '../data/words'
 
-const RULES = [
-  ['Working builds over slides', 'Judges at events we run score what a team built during the event. A demo that works beats a polished pitch deck.'],
-  ['Build in public', 'We encourage teams to share their code, write up what broke, and keep their projects online after the event.'],
-  ['Open to anyone who builds', 'You do not need a computer science degree or a famous college. First-timers, designers and self-taught developers are welcome at every event we run.'],
-  ['Numbers we can back up', 'We only publish figures we can source, and we say when a number is a projection rather than a result.'],
-  ['Help each other', 'Mentors, organisers and other teams are there to get you unstuck. Asking early is encouraged.'],
-  ['Leave it better', "We respect venues, mentors' time and other people's work, and we clean up after ourselves."],
+const CARDS = [
+  { bg: 'var(--paper-2)', fg: 'var(--ink)' },
+  { bg: 'var(--ink)', fg: 'var(--paper)' },
+  { bg: 'var(--vermilion-deep)', fg: 'var(--paper)' },
+  { bg: 'var(--paper-3)', fg: 'var(--ink)' },
+  { bg: 'var(--vermilion)', fg: 'var(--ink)' },
+  { bg: 'var(--ink-3)', fg: 'var(--paper)' },
 ]
-const CODE = [
-  ["Credit other people's work", "Name the libraries, APIs and teammates you used. Submitting someone else's work as your own is not allowed."],
-  ['Critique the work, not the person', 'Challenge ideas and code directly, and stay kind to the people behind them.'],
-  ['Say when you do not know', 'Nobody knows everything at 3 AM. Asking is how teams finish.'],
-  ['No harassment, ever', 'Harassment, discrimination and gatekeeping are not tolerated at any Genesis event, online or offline.'],
-]
-const TONES = ['var(--paper-2)', 'var(--ink)', 'var(--vermilion-deep)', 'var(--paper-3)', 'var(--vermilion)', 'var(--ink-3)']
-const FG = ['var(--ink)', 'var(--paper)', 'var(--paper)', 'var(--ink)', 'var(--ink)', 'var(--paper)']
 
 export default function Values() {
   const ref = useRef<HTMLDivElement>(null)
-  useFx(ref, stackFx)
+  // The cards pile up and dim only on wide screens. On a phone a card is most of the screen, so a
+  // pile would cover the rule being read; there they are a plain list (.rule-card in pages.css).
+  useFx(ref, (root, reduced) => {
+    const mm = gsap.matchMedia()
+    mm.add('(min-width: 801px)', () => stackFx(root, reduced))
+    return () => mm.revert()
+  })
   return (
     <Page>
       <div ref={ref}>
         <PageHero title={'How we\nrun *events.*'} lead="The rules we hold ourselves to when we run a hackathon or partner on one. Hold us to them." />
         <section className="section">
           <div className="wrap">
-            <SectionHead n="01" kicker="Read aloud at every kickoff" title="Our six *rules*" />
+            <SectionHead n="01" kicker="Read aloud at every kickoff" title={`Our ${numberWord(RULES.length)} *rules*`} />
             <div className="stack">
-              {RULES.map(([t, line], i) => (
-                <article key={t} className="stack__card rule-card" style={{ '--i': i, '--card-bg': TONES[i], '--card-fg': FG[i] } as React.CSSProperties}>
-                  <span className="stack__n mono">Rule 0{i + 1} / 06</span>
-                  <h3 className="rule-card__title display">{t}</h3>
-                  <p className="rule-card__line">{line}</p>
+              {RULES.map((r, i) => (
+                <article key={r.title} className="stack__card rule-card" style={{ '--i': i, '--card-bg': CARDS[i % CARDS.length].bg, '--card-fg': CARDS[i % CARDS.length].fg } as React.CSSProperties}>
+                  <span className="stack__n mono">Rule {two(i + 1)} / {two(RULES.length)}</span>
+                  <h3 className="rule-card__title display">{r.title}</h3>
+                  <p className="rule-card__line">{r.line}</p>
                 </article>
               ))}
             </div>
           </div>
         </section>
-        <section className="section theme-ink" data-theme="ink">
+        <section id="code-of-conduct" className="section theme-ink" data-theme="ink">
           <div className="wrap">
             <SectionHead n="02" kicker="At every event" title="Code of *conduct*" />
             <div className="rows" data-fx="stagger">
-              {CODE.map(([t, line], i) => (
-                <div key={t} className="row row--3">
-                  <span className="row__n mono">0{i + 1}</span>
-                  <h3 className="row__title">{t}</h3>
-                  <p className="row__meta">{line}</p>
+              {CODE_OF_CONDUCT.map((c, i) => (
+                <div key={c.title} className="row row--3">
+                  <span className="row__n mono">{two(i + 1)}</span>
+                  <h3 className="row__title">{c.title}</h3>
+                  <p className="row__meta">{c.line}</p>
                 </div>
               ))}
               <div className="row row--3">
-                <span className="row__n mono">05</span>
+                <span className="row__n mono">{two(CODE_OF_CONDUCT.length + 1)}</span>
                 <h3 className="row__title">Report a problem</h3>
                 <p className="row__meta">
-                  At an event, tell any organiser straight away. Afterwards, email <a className="ul" href={`mailto:${CONTACT.email}`}>{CONTACT.email}</a> or call <a className="ul" href={CONTACT.phoneHref}>{CONTACT.phone}</a>.
+                  At an event, tell any organiser straight away. Afterwards, email <a className="ul" href={`mailto:${CONTACT.conduct}`}>{CONTACT.conduct}</a> or call <a className="ul" href={CONTACT.phoneHref}>{CONTACT.phone}</a>.
                 </p>
               </div>
             </div>
             <div className="endcta">
               <h2 className="display" data-fx="lines">
-                See it in practice at Hackers Occupied <em className="serif">Delhi 2027.</em>
+                See it in practice at <Rich text={delhiRich('.')} />
               </h2>
               <div className="actions" data-fx="fade">
-                <Button to="/events/hackers-occupied-delhi" variant="accent">About Delhi 2027</Button>
+                <Button to={DELHI.path} variant="accent">About Delhi {DELHI.edition}</Button>
                 <Button to="/about" variant="ghost">About Genesis</Button>
               </div>
             </div>

@@ -31,7 +31,7 @@
 .rule-card { min-height: min(62vh, 480px); align-content: space-between; }
 .rule-card__title { grid-column: 1 / span 9; font-size: var(--step-5); }
 .rule-card__line { grid-column: 7 / -1; align-self: end; font-size: var(--step-2); line-height: 1.25; letter-spacing: -0.02em; }
-@media (max-width: 800px) { .rule-card__title, .rule-card__line { grid-column: 1 / -1; } }
+@media (max-width: 800px) { .rule-card { position: static; min-height: 0; gap: 2.5rem; } .rule-card__title, .rule-card__line { grid-column: 1 / -1; } }
 
 /* partner + forms */
 .spec { display: grid; grid-template-columns: 1fr 1fr; gap: 3rem var(--col-gap); align-items: end; }
@@ -261,7 +261,7 @@
 .legal__table caption { text-align: left; padding-bottom: 0.5rem; color: var(--fg-3); }
 .legal__table th, .legal__table td { text-align: left; vertical-align: top; padding: 0.75rem 1rem 0.75rem 0; border-top: 1px solid var(--line); }
 .legal__table th { font-family: var(--font-mono); font-size: 0.72rem; text-transform: uppercase; font-weight: 500; }
-@media (max-width: 860px) { .legal { grid-template-columns: 1fr; } .legal__side { position: static; max-height: none; } }
+@media (max-width: 860px) { .legal { grid-template-columns: minmax(0, 1fr); } .legal__side { position: static; max-height: none; } }
 .formsec__side .contact-lines__big { font-size: clamp(1.15rem, 1.9vw, 1.7rem); overflow-wrap: normal; }
 
 .arow .tag { justify-self: start; }
