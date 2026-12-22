@@ -81,7 +81,7 @@ export default function Certificates() {
         <section className="section section--tight theme-ink" data-theme="ink">
           <div className="wrap cert">
             <div className="cert__preview frame" data-fx="img">
-              <img src={result?.url ?? TEMPLATE} alt={result ? `Certificate for ${result.name}` : 'The Hackers Occupied Pune participation certificate, before a name is added'} />
+              <img src={result?.url ?? TEMPLATE} width={2000} height={1414} alt={result ? `Certificate for ${result.name}` : 'The Hackers Occupied Pune participation certificate, before a name is added'} />
             </div>
             <div className="cert__form">
               {result ? (
