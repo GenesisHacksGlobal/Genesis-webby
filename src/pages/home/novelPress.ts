@@ -12,13 +12,15 @@
  * GSAP tweens the plain numbers on each PressPanel and on `splash`; this file only draws them.
  * Simplex noise: Ashima Arts / Stefan Gustavson (MIT).
  */
+import { onStage, pixelRatio, releaseContext, whenNear } from './stage'
 
 export type PressPanel = {
   el: HTMLElement
   frame: HTMLElement
   page: HTMLElement
   ink: string
-  photo: string
+  /** The photograph to print, picked for the panel's size when it is first pressed. */
+  photo: () => string
   pos: [number, number]
   border: number
   shadow: boolean
@@ -35,14 +37,15 @@ export type PressPanel = {
   photoTex: WebGLTexture | null
   imgW: number
   imgH: number
-  photoState: 'none' | 'loading' | 'ready'
+  photoLoad: Promise<void> | null
 }
 
 export type Press = {
   panels: PressPanel[]
   /** v: 0 nothing, 0..1 ink spreads from (x, y) until it covers, 1..2 it drains away from (x, y). */
   splash: { v: number; x: number; y: number; seed: number }
-  loadPhoto: (p: PressPanel) => void
+  /** Fetches a panel's photograph on its first press; resolves when it can be printed. */
+  loadPhoto: (p: PressPanel) => Promise<void>
   destroy: () => void
 }
 
@@ -223,7 +226,30 @@ void main() {
 
 const rgb = (h: string): [number, number, number] => [parseInt(h.slice(1, 3), 16) / 255, parseInt(h.slice(3, 5), 16) / 255, parseInt(h.slice(5, 7), 16) / 255]
 
-export function createPress(host: HTMLElement, canvas: HTMLCanvasElement, panels: PressPanel[]): Press | null {
+/**
+ * The press as the page sees it. The page can tween the panels at once; the WebGL context, the shaders
+ * and the plates only load when the story comes near. `onFail` runs if WebGL then turns out not to work.
+ */
+export function createPress(host: HTMLElement, canvas: HTMLCanvasElement, panels: PressPanel[], onFail: () => void): Press | null {
+  if (!('WebGLRenderingContext' in window)) return null
+  const splash = { v: 0, x: 0, y: 0, seed: Math.random() * 50 }
+  let press: ReturnType<typeof openPress> = null
+  const cancel = whenNear(host, () => {
+    press = openPress(host, canvas, panels, splash)
+    if (!press) onFail()
+  })
+  return {
+    panels,
+    splash,
+    loadPhoto: (p) => press?.loadPhoto(p) ?? Promise.resolve(),
+    destroy: () => {
+      cancel()
+      press?.destroy()
+    },
+  }
+}
+
+function openPress(host: HTMLElement, canvas: HTMLCanvasElement, panels: PressPanel[], splash: Press['splash']) {
   const opts: WebGLContextAttributes = { alpha: true, premultipliedAlpha: true, antialias: false }
   const gl2 = canvas.getContext('webgl2', opts) as WebGL2RenderingContext | null
   const gl = (gl2 || canvas.getContext('webgl', opts)) as WebGLRenderingContext | null
@@ -273,7 +299,7 @@ export function createPress(host: HTMLElement, canvas: HTMLCanvasElement, panels
   let dead = false
   const textures: WebGLTexture[] = []
   // Uploads are queued one per frame and images are decoded off the main thread first, so the
-  // press never blocks scrolling (each plate is a 1600px image).
+  // press never blocks scrolling.
   const queue: Array<() => void> = []
   let pumping = 0
   const pump = () => {
@@ -282,7 +308,7 @@ export function createPress(host: HTMLElement, canvas: HTMLCanvasElement, panels
     queue.shift()?.()
     if (queue.length) pumping = requestAnimationFrame(pump)
   }
-  const load = (url: string, done: (t: WebGLTexture, w: number, h: number) => void) => {
+  const load = (url: string, failed: () => void, done: (t: WebGLTexture, w: number, h: number) => void) => {
     const img = new Image()
     img.decoding = 'async'
     img.onload = () => {
@@ -293,6 +319,7 @@ export function createPress(host: HTMLElement, canvas: HTMLCanvasElement, panels
         if (!pumping) pumping = requestAnimationFrame(pump)
       })
     }
+    img.onerror = failed
     img.src = url
   }
   const upload = (img: TexImageSource, w: number, h: number, done: (t: WebGLTexture, w: number, h: number) => void) => {
@@ -316,33 +343,31 @@ export function createPress(host: HTMLElement, canvas: HTMLCanvasElement, panels
       done(t, w, h)
     }
   }
-  // The plates are only fetched and uploaded once the story is near.
-  const near = new IntersectionObserver((entries) => {
-    if (!entries.some((e) => e.isIntersecting)) return
-    near.disconnect()
-    panels.forEach((p) =>
-      load(p.ink, (t, w, h) => {
-        p.inkTex = t
-        p.imgW = w
-        p.imgH = h
-      }),
-    )
-  }, { rootMargin: '150% 0px' })
-  near.observe(canvas.parentElement || canvas)
-  const loadPhoto = (p: PressPanel) => {
-    if (p.photoState !== 'none') return
-    p.photoState = 'loading'
-    load(p.photo, (t) => {
-      p.photoTex = t
-      p.photoState = 'ready'
-    })
-  }
+  panels.forEach((p) =>
+    load(p.ink, () => {}, (t, w, h) => {
+      p.inkTex = t
+      p.imgW = w
+      p.imgH = h
+    }),
+  )
+  const loadPhoto = (p: PressPanel) =>
+    (p.photoLoad ??= new Promise((done) => {
+      // A failed download may be tried again on the next press.
+      const failed = () => {
+        p.photoLoad = null
+        done()
+      }
+      load(p.photo(), failed, (t) => {
+        p.photoTex = t
+        done()
+      })
+    }))
 
   // ---- sizing ----
   let W = 1
   let H = 1
   const resize = () => {
-    const dpr = Math.min(window.devicePixelRatio || 1, window.innerWidth < 860 ? 1.5 : 1.75)
+    const dpr = pixelRatio()
     W = canvas.clientWidth || 1
     H = canvas.clientHeight || 1
     canvas.width = Math.round(W * dpr)
@@ -357,19 +382,8 @@ export function createPress(host: HTMLElement, canvas: HTMLCanvasElement, panels
   gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA)
   gl.clearColor(0, 0, 0, 0)
 
-  const splash = { v: 0, x: 0, y: 0, seed: Math.random() * 50 }
-  let visible = false
-  const io = new IntersectionObserver(([e]) => (visible = e.isIntersecting))
-  io.observe(host)
-
-  let raf = 0
   let t = 0
-  let prev = performance.now()
-  const frame = (now: number) => {
-    raf = requestAnimationFrame(frame)
-    const dt = Math.min((now - prev) / 1000, 0.05)
-    prev = now
-    if (!visible) return
+  const frame = (dt: number) => {
     t += dt
     const cr = canvas.getBoundingClientRect()
 
@@ -411,7 +425,7 @@ export function createPress(host: HTMLElement, canvas: HTMLCanvasElement, panels
       gl.uniform1f(U.uSeed, p.seed)
       gl.uniform1f(U.uBorder, p.border)
       gl.uniform3f(U.uDev, p.dx, p.dy, p.dev)
-      gl.uniform1f(U.uHasPhoto, p.photoState === 'ready' ? 1 : 0)
+      gl.uniform1f(U.uHasPhoto, p.photoTex ? 1 : 0)
       gl.activeTexture(gl.TEXTURE0)
       gl.bindTexture(gl.TEXTURE_2D, p.inkTex)
       gl.activeTexture(gl.TEXTURE1)
@@ -432,23 +446,20 @@ export function createPress(host: HTMLElement, canvas: HTMLCanvasElement, panels
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4)
     }
   }
-  raf = requestAnimationFrame(frame)
+  const leave = onStage(host, frame)
 
   return {
-    panels,
-    splash,
     loadPhoto,
     destroy() {
       dead = true
-      cancelAnimationFrame(raf)
+      leave()
       cancelAnimationFrame(pumping)
-      near.disconnect()
       ro.disconnect()
-      io.disconnect()
       textures.forEach((tx) => gl.deleteTexture(tx))
       gl.deleteBuffer(buf)
       gl.deleteProgram(panelProg)
       gl.deleteProgram(splashProg)
+      releaseContext(canvas, gl)
     },
   }
 }

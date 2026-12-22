@@ -1,10 +1,12 @@
 import * as THREE from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
+import { EVENT_HOURS } from '../../data/site'
+import { onStage, pixelRatio, releaseContext } from './stage'
 
 /**
  * The hero's 3D object: the Genesis double-G as a solid, bevelled mark rendered as an
  * engraving (screen-space hatching that follows the light, an inked outline, printed on paper),
- * circled by a ring of 36 blocks, one per hour of a hackathon. One block burns amber and
+ * circled by a ring of blocks, one per hour of the event (EVENT_HOURS). One block burns amber and
  * the "hour" advances every second, like a clock that has already started.
  * Pointer tilts it with a spring; scrolling spins it and pulls it toward the camera.
  */
@@ -32,7 +34,8 @@ function markShapes() {
   return [outer, inner, bar]
 }
 
-export function heroScene(sec: HTMLElement, canvas: HTMLCanvasElement, reduced: boolean): HeroField | null {
+/** `covered` is true while the ink disc hides the object, so it need not draw. */
+export function heroScene(sec: HTMLElement, canvas: HTMLCanvasElement, reduced: boolean, covered: () => boolean): HeroField | null {
   let renderer: THREE.WebGLRenderer
   try {
     renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'high-performance' })
@@ -43,7 +46,7 @@ export function heroScene(sec: HTMLElement, canvas: HTMLCanvasElement, reduced: 
   renderer.toneMapping = THREE.NoToneMapping
   renderer.outputColorSpace = THREE.SRGBColorSpace
   canvas.setAttribute('role', 'img')
-  canvas.setAttribute('aria-label', 'The Genesis logo as an engraved 3D object, circled by 36 blocks for the hours of a hackathon.')
+  canvas.setAttribute('aria-label', `The Genesis logo as an engraved 3D object, circled by ${EVENT_HOURS} blocks, one for each hour of the event.`)
 
   const scene = new THREE.Scene()
   const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 100)
@@ -112,15 +115,15 @@ export function heroScene(sec: HTMLElement, canvas: HTMLCanvasElement, reduced: 
   const outline = new THREE.Mesh(geo, outlineMat)
   mark.add(outline)
 
-  // ---- 36 hour blocks ----
+  // ---- one block per hour ----
   const blockGeo = new RoundedBoxGeometry(0.11, 0.26, 0.11, 3, 0.035)
   const blockMat = new THREE.MeshBasicMaterial({ color: '#ffffff' })
-  const blocks = new THREE.InstancedMesh(blockGeo, blockMat, 36)
+  const blocks = new THREE.InstancedMesh(blockGeo, blockMat, EVENT_HOURS)
   const ringR = 1.78
   const dummy = new THREE.Object3D()
   const baseScale = (i: number) => (i % 6 === 0 ? 1.45 : 1)
   const placeBlock = (i: number, pop = 1) => {
-    const a = (i / 36) * Math.PI * 2
+    const a = (i / EVENT_HOURS) * Math.PI * 2
     dummy.position.set(Math.cos(a) * ringR, Math.sin(a) * ringR, 0)
     dummy.rotation.set(0, 0, a + Math.PI / 2)
     const s = baseScale(i) * pop
@@ -131,7 +134,7 @@ export function heroScene(sec: HTMLElement, canvas: HTMLCanvasElement, reduced: 
   const ink = new THREE.Color('#0c0b10')
   const violet = new THREE.Color('#0c0b10')
   const amber = new THREE.Color('#e23b27')
-  for (let i = 0; i < 36; i++) {
+  for (let i = 0; i < EVENT_HOURS; i++) {
     placeBlock(i)
     blocks.setColorAt(i, i % 6 === 0 ? violet : ink)
   }
@@ -150,7 +153,7 @@ export function heroScene(sec: HTMLElement, canvas: HTMLCanvasElement, reduced: 
   const resize = () => {
     W = sec.clientWidth || 1
     H = sec.clientHeight || 1
-    const dpr = Math.min(window.devicePixelRatio || 1, W < 860 ? 1.5 : 1.75)
+    const dpr = pixelRatio()
     renderer.setPixelRatio(dpr)
     metal.uniforms.uDpr.value = dpr
     renderer.setSize(W, H, false)
@@ -177,7 +180,6 @@ export function heroScene(sec: HTMLElement, canvas: HTMLCanvasElement, reduced: 
   let scatter = 0
   let enter = reduced ? 1 : 0
   let started = reduced
-  let visible = true
   let hour = 0
   let hourPop = 0
   let lastTick = 0
@@ -197,16 +199,9 @@ export function heroScene(sec: HTMLElement, canvas: HTMLCanvasElement, reduced: 
     sec.addEventListener('pointermove', onMove, { passive: true })
     sec.addEventListener('pointerleave', onLeave)
   }
-  const io = new IntersectionObserver(([e]) => (visible = e.isIntersecting))
-  io.observe(sec)
 
-  let prevNow = performance.now()
   let t = 0
-  let raf = 0
-  const render = () => {
-    const now = performance.now()
-    const dt = Math.min((now - prevNow) / 1000, 0.05)
-    prevNow = now
+  const render = (dt: number) => {
     t += dt
     if (started && enter < 1) enter = Math.min(1, enter + dt / 1.6)
     const e = 1 - Math.pow(1 - enter, 4)
@@ -240,7 +235,7 @@ export function heroScene(sec: HTMLElement, canvas: HTMLCanvasElement, reduced: 
 
     // The ring ticks in one block at a time while the mark is engraved.
     if (build < 1) {
-      for (let i = 0; i < 36; i++) placeBlock(i, Math.min(1, Math.max(0, build * 40 - i)))
+      for (let i = 0; i < EVENT_HOURS; i++) placeBlock(i, Math.min(1, Math.max(0, build * (EVENT_HOURS + 4) - i)))
       blocks.instanceMatrix.needsUpdate = true
     }
     // The clock: one block per second takes the amber, pops, and hands it on.
@@ -248,7 +243,7 @@ export function heroScene(sec: HTMLElement, canvas: HTMLCanvasElement, reduced: 
       lastTick = t
       blocks.setColorAt(hour, hour % 6 === 0 ? violet : ink)
       placeBlock(hour)
-      hour = (hour + 1) % 36
+      hour = (hour + 1) % EVENT_HOURS
       blocks.setColorAt(hour, amber)
       hourPop = 1
       blocks.instanceColor!.needsUpdate = true
@@ -260,24 +255,20 @@ export function heroScene(sec: HTMLElement, canvas: HTMLCanvasElement, reduced: 
     }
     renderer.render(scene, camera)
   }
-  const loop = () => {
-    raf = requestAnimationFrame(loop)
-    if (visible) render()
-  }
+  let leave = () => {}
   if (reduced) {
     outlineMat.uniforms.uWidth.value = 0.022
     blocks.setColorAt(0, amber)
     blocks.instanceColor!.needsUpdate = true
-    render()
-  } else loop()
+    render(0)
+  } else leave = onStage(sec, render, covered)
 
   return {
     start: () => (started = true),
     setScatter: (v) => (scatter = v),
     destroy: () => {
-      cancelAnimationFrame(raf)
+      leave()
       ro.disconnect()
-      io.disconnect()
       sec.removeEventListener('pointermove', onMove)
       sec.removeEventListener('pointerleave', onLeave)
       geo.dispose()
@@ -285,7 +276,9 @@ export function heroScene(sec: HTMLElement, canvas: HTMLCanvasElement, reduced: 
       outlineMat.dispose()
       blockGeo.dispose()
       blockMat.dispose()
+      blocks.dispose()
       renderer.dispose()
+      releaseContext(canvas, renderer.getContext())
     },
   }
 }
