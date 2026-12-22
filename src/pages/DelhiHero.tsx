@@ -10,6 +10,7 @@ import { DELHI } from '../data/site'
  * slats, so the fort reads as one picture seen through gaps. Inspired by a Delhi travel poster.
  */
 const PHOTO = '/images/delhi/red-fort-lahori-gate.webp'
+const PHOTO_SET = `${PHOTO.replace('.webp', '-640.webp')} 640w, ${PHOTO.replace('.webp', '-960.webp')} 960w, ${PHOTO} 1600w`
 const CREDIT_URL = 'https://commons.wikimedia.org/wiki/File:Lahori_Gate_-_Red_Fort_-_Delhi_2014-05-13_3151-3160_Compress.JPG'
 
 /** One column per letter: where its strip starts (t) and stops short of the bottom (b), in % of the stage. */
@@ -48,7 +49,7 @@ export function DelhiHero({ children }: { children?: ReactNode }) {
           {COLS.map((c, i) => (
             <div key={c.ch} className="dh__col" style={{ '--i': i, '--t': c.t, '--b': c.b } as CSSProperties}>
               <div className="dh__strip">
-                <img className="dh__img" src={PHOTO} alt="" width={1600} height={1045} decoding="async" fetchPriority={i === 2 ? 'high' : undefined} />
+                <img className="dh__img" src={PHOTO} srcSet={PHOTO_SET} sizes="(min-width: 768px) 1180px, 100vw" alt="" width={1600} height={1045} decoding="async" fetchPriority={i === 2 ? 'high' : undefined} />
               </div>
               <span className="dh__ch">{c.ch}</span>
             </div>

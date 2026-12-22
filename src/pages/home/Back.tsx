@@ -87,7 +87,7 @@ function Masthead({ c, name = c.name }: { c: Chapter; name?: string }) {
 const MARKS = HEADLINE.participantsFloor / 10
 const TALLY_LABEL = `${MARKS.toLocaleString('en-IN')} hand-drawn tally marks, one for every ten builders: ${HEADLINE.participantsLabel} builders. The first ${HEADLINE.womenShareLabel} of the marks, for women, are drawn in red.`
 /** The rest of the headcount, rounded like womenShareLabel. */
-const MEN_SHARE_LABEL = `${Math.round((1 - HEADLINE.women / HEADLINE.participants) * 100)}%`
+const REST_SHARE_LABEL = `${Math.round((1 - HEADLINE.women / HEADLINE.participants) * 100)}%`
 
 export function Tally() {
   const ledger: Array<[string, string]> = [
@@ -128,7 +128,7 @@ export function Tally() {
             <span className="mono">Fig. 1</span>
             <span className="serif">Each mark is ten builders.</span>
             <span className="mono">
-              <i className="sw sw--spot" /> Women · {HEADLINE.womenShareLabel} <i className="sw" /> Men · {MEN_SHARE_LABEL}
+              <i className="sw sw--spot" /> Women · {HEADLINE.womenShareLabel} <i className="sw" /> Everyone else · {REST_SHARE_LABEL}
             </span>
           </figcaption>
         </figure>
@@ -316,7 +316,7 @@ export function Edition() {
               </p>
             </div>
             <div className="paper__col">
-              <h3 className="paper__kicker display">Not one event. A calendar.</h3>
+              <h3 className="paper__kicker display">{EVENT_TOTALS.events} events since {FIRST_YEAR}</h3>
               <p className="paper__body">
                 Hackathons, meetups, workshops and speaker sessions: {EVENT_TOTALS.events} of them across {CITIES_LABEL} since {FIRST_YEAR}. Some ran overnight. Most ran on someone else’s campus.
               </p>
@@ -403,7 +403,7 @@ export function CallSheetDoc() {
             Know the hour you <em className="serif">meet them.</em>
           </h2>
           <p className="lead" data-fx="fade">
-            Not a logo on a banner. A call sheet.
+            What happens at each hour, and what your team gets from it.
           </p>
         </header>
         <div className="doc">
@@ -519,7 +519,7 @@ export function Lineup() {
             <p className="lineup__sub mono">A Genesis room, printed line by line</p>
           </div>
           <p className="lineup__reveal" aria-hidden="true">
-            Every line is a name. <em className="serif">The brands, communities, clubs and campuses that filled this room.</em>
+            Every line is a name. <em className="serif">The brands, communities, clubs and campuses in our lineup.</em>
           </p>
           <p className="lineup__hint mono" aria-hidden="true">
             <span className="lineup__hint--fine">Move over the room to find a name</span>
@@ -534,11 +534,12 @@ export function Lineup() {
       <div className="lineup__after wrap">
         <div className="lineup__sum">
           <p className="lineup__big display">
-            {LINEUP_TOTAL} names. <em className="serif">One room.</em>
+            {LINEUP_TOTAL} names. <em className="serif">One picture.</em>
           </p>
           <p className="lead">
-            Brands, chains, communities, clubs and campuses that have put their name on a Genesis weekend. Every one of them is printed in the
-            picture above.
+            Brands, chains, communities, clubs and campuses that have put their name on a Genesis weekend.{' '}
+            <span className="lineup__if-live">Every one of them is printed in the picture above.</span>
+            <span className="lineup__if-still">Open the index below to read every one.</span>
           </p>
         </div>
         <div className="lineup__side">
@@ -551,7 +552,7 @@ export function Lineup() {
           </ul>
           <div className="actions">
             <Button to="/partner" variant="accent">
-              Get your name in the picture
+              Add your name to the lineup
             </Button>
           </div>
         </div>

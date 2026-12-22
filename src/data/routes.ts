@@ -32,9 +32,6 @@ function stampAt(hour: number) {
 /** Stamp plus a curtain line that opens with the wall time: at(6, 'Every room so far.') → 'Sat 15:00. Every room so far.' */
 const at = (hour: number, words: string) => ({ ...stampAt(hour), line: `${wallTime(hour)}. ${words}` })
 
-/** delhiWhen without its bracketed note: 'late January 2027'. */
-const delhiWhenBare = delhiWhen.replace(/\s*\([^)]*\)$/, '')
-
 // Count down only once the dates are confirmed; until then the stamp names the month (DELHI.stamp).
 const delhiStamp = () => {
   const days = DELHI.datesConfirmed ? daysToDelhi() : null
@@ -44,7 +41,7 @@ const delhiStamp = () => {
 export const ROUTES: Record<string, RouteMeta> = {
   '/': {
     title: 'Genesis Hacks: hackathon partnerships in India',
-    description: `Genesis connects companies with India's student hackathon and builder community: ${EVENT_TOTALS.events} events across ${CITIES_LABEL} and ${HEADLINE.participantsLabel} participants. Next up: ${DELHI.name}, ${delhiWhenBare}.`,
+    description: `Genesis connects companies with India's student hackathon and builder community: ${EVENT_TOTALS.events} events across ${CITIES_LABEL} and ${HEADLINE.participantsLabel} participants. Next up: ${DELHI.name}, ${delhiWhen}.`,
     ...at(0, 'Doors open.'), label: 'Hour zero',
   },
   '/about': {

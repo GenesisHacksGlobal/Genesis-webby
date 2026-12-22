@@ -1,3 +1,6 @@
+// Home-only styles: first, so the co-located files imported below load after them.
+import '../../styles/home.css'
+import '../../styles/print.css'
 import { useRef, type CSSProperties } from 'react'
 import { Page } from '../../components/layout/Page'
 import { Button } from '../../components/ui/Button'
@@ -75,7 +78,8 @@ function Hero() {
           <div className="hero__actions hero__fade">
             <Button to="/partner">Partner with Genesis</Button>
             <Button to={DELHI.path} variant="ghost">
-              {`${DELHI.name} · ${DELHI.whenShort}`}
+              <span className="hero__series">Hackers Occupied </span>
+              {`${DELHI.name.replace('Hackers Occupied ', '')} · ${DELHI.whenShort}`}
             </Button>
           </div>
           <a href="#three-words" className="hero__hint mono hero__fade">

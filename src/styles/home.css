@@ -19,6 +19,8 @@
 }
 .hero__line { display: block; overflow: clip; white-space: nowrap; padding: 0.04em 0 0.06em; margin-block: -0.04em -0.06em; }
 .hero__line--2 { padding-left: 16.6%; }
+/* Room for the ring drawn round "zero", which is taller than the line. */
+.hero__line--3 { padding-block: 0.14em 0.22em; margin-block: -0.14em -0.22em; }
 .hero__title .ch { font-weight: max(120, calc(var(--base-w) - var(--pw, 0) * 520)); font-stretch: calc(78% + var(--pw, 0) * 18%); transition: font-weight 380ms var(--ease-out), font-stretch 380ms var(--ease-out); }
 .hero__title .sp { width: 0.22em; }
 .hero__zero { position: relative; display: inline-block; margin-left: 0.18em; }
@@ -49,7 +51,7 @@
 /* ---- story clock ---- */
 .clock {
   position: fixed; left: var(--gutter); bottom: 1.25rem; z-index: 40; display: flex; align-items: flex-end; gap: 0.9rem;
-  color: #fff; mix-blend-mode: difference; transition: opacity 400ms, transform 600ms var(--ease-out);
+  padding: 0.7rem 0.9rem; border-radius: 6px; background: var(--ink); color: var(--paper); transition: opacity 400ms, transform 600ms var(--ease-out);
 }
 .clock.is-hidden { opacity: 0; transform: translateY(1rem); pointer-events: none; }
 .clock__rail { position: relative; width: 2px; height: 64px; background: rgba(255, 255, 255, 0.25); }
@@ -64,7 +66,8 @@
 .clock__nav button.is-active, .clock__nav button:hover { opacity: 1; }
 .clock__dot { font-size: 0.65rem; }
 .clock__skip { font-size: 0.65rem; opacity: 0.7; text-decoration: underline; text-underline-offset: 3px; }
-@media (max-width: 760px) { .clock__nav { display: none; } .clock { bottom: 0.75rem; } .clock__stamp { font-size: 1.05rem; } }
+/* Phones have no free margin for it: every chapter already prints its own time. */
+@media (max-width: 760px) { .clock { display: none; } }
 
 @media (min-width: 768px) {
   .rooms:not(.rooms--live) .rooms__track { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--col-gap); }
@@ -82,6 +85,8 @@
 
 /* Phones: the Delhi button carries the event's name and its date, so both buttons are set to fit the column. */
 @media (max-width: 480px) {
+  /* Too long for one line with the date: the series name stays for screen readers. */
+  .hero__series { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .hero__actions .btn { gap: 0.5rem; padding-left: 1.1rem; font-size: clamp(0.7rem, 3.6vw, 0.94rem); }
 }
 

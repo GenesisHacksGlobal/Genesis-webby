@@ -397,7 +397,7 @@ function openPress(host: HTMLElement, canvas: HTMLCanvasElement, panels: PressPa
     gl.uniform1i(U.uInk, 0)
     gl.uniform1i(U.uPhoto, 1)
     for (const p of panels) {
-      if (p.rule <= 0 || !p.inkTex || p.page.style.visibility === 'hidden') continue
+      if (p.rule <= 0 || !p.inkTex || p.page.style.opacity === '0') continue
       const r = p.el.getBoundingClientRect()
       const x = r.left - cr.left
       const y = r.top - cr.top

@@ -21,7 +21,7 @@
     "name": "Hackers Occupied Delhi",
     "edition": "2027",
     "when": "Late January 2027 (tentative)",
-    "whenShort": "Late Jan 2027",
+    "whenShort": "Late Jan 2027 (tentative)",
     "month": "January 2027",
     "stamp": "JAN ’27",
     "startDate": null,
@@ -115,7 +115,7 @@
     {
       "key": "talent",
       "title": "Talent",
-      "line": "Meet builders while they build, not after they have sent a CV.",
+      "line": "Meet builders while they build, and judge the work yourself.",
       "formats": [
         "Judging and mentoring",
         "Hiring challenges",

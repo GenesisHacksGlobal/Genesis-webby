@@ -10,6 +10,8 @@ import { CONTACT, PUNE } from '../data/site'
 
 const ENDPOINT = import.meta.env.VITE_CERT_ENDPOINT || '/api/certificate'
 const TEMPLATE = '/certificates/hackers-occupied-pune.png'
+/** The same picture at 1000 px, for the page; the full-size file is only for drawing the download. */
+const PREVIEW = '/certificates/hackers-occupied-pune-preview.webp'
 const NAME = { x: 1000, baseline: 860, maxWidth: 1100, fontSize: 88, minFontSize: 48 }
 
 /** What to say when a lookup gives no certificate. "No match" is a 404 as well, so read the API's error code before the status. */
@@ -81,7 +83,7 @@ export default function Certificates() {
         <section className="section section--tight theme-ink" data-theme="ink">
           <div className="wrap cert">
             <div className="cert__preview frame" data-fx="img">
-              <img src={result?.url ?? TEMPLATE} width={2000} height={1414} alt={result ? `Certificate for ${result.name}` : 'The Hackers Occupied Pune participation certificate, before a name is added'} />
+              <img src={result?.url ?? PREVIEW} width={2000} height={1414} alt={result ? `Certificate for ${result.name}` : 'The Hackers Occupied Pune participation certificate, before a name is added'} />
             </div>
             <div className="cert__form">
               {result ? (

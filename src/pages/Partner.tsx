@@ -32,15 +32,20 @@ export default function Partner() {
     if (!hero || !form) return
     let pastHero = false
     let formIn = false
+    let footerIn = false
     const io = new IntersectionObserver((entries) => {
       entries.forEach((e) => {
         if (e.target === hero) pastHero = !e.isIntersecting && e.boundingClientRect.top < 0
-        else formIn = e.isIntersecting
+        else if (e.target === form) formIn = e.isIntersecting
+        else footerIn = e.isIntersecting
       })
-      setDock(pastHero && !formIn)
+      // Over the footer it would cover the links there.
+      setDock(pastHero && !formIn && !footerIn)
     })
     io.observe(hero)
     io.observe(form)
+    const footer = document.querySelector('.ftr')
+    if (footer) io.observe(footer)
     return () => io.disconnect()
   }, [])
   return (

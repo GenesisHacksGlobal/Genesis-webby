@@ -321,7 +321,7 @@
                 "Uploaded decks and files: up to 12 months, then deleted."
               ],
               [
-                "Certificate checks: we do not keep the email or phone you type. To limit repeated attempts we keep salted, one-way hashes of the email and your IP address. The participant list itself is kept as one-way hashes of each registered email and phone pair."
+                "Certificate checks: we do not keep the email or phone you type. To limit repeated attempts we keep salted, one-way hashes of the email and your IP address. The participant list itself holds each participant's name beside a one-way hash of the email and phone they registered with."
               ],
               [
                 "Analytics: aggregated visit and event counts, kept by Vercel in line with its Web Analytics retention. They contain no names, emails or form content."

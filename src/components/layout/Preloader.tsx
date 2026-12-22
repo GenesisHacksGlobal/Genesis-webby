@@ -5,14 +5,21 @@ import { lockScroll } from '../../lib/scroll'
 import { DELHI, EVENT_HOURS } from '../../data/site'
 import './Preloader.css'
 
-/** Later than this after navigation start, the intro is skipped: the CSS cover is about to clear by itself. */
-const LATEST_START = 2200
+/**
+ * The intro is skipped once the CSS cover is about to clear by itself (0.9 s after it was painted), so a
+ * slow phone goes straight from the cover to the page and never sees the page covered twice.
+ */
+const COVER_MS = 800
+const inTime = () => {
+  const painted = performance.getEntriesByType('paint')[0]?.startTime ?? performance.now()
+  return performance.now() - painted < COVER_MS
+}
 
 const html = typeof document === 'undefined' ? null : document.documentElement
 
 // public/motion-pref.js decided before first paint whether the intro plays (home page, first page view
 // of the session, full motion). Read once, before any page mounts, so page intros wait for it.
-const PLAY = !!html?.classList.contains('intro') && performance.now() < LATEST_START
+const PLAY = !!html?.classList.contains('intro') && inTime()
 if (PLAY) markCovered()
 else html?.classList.remove('intro')
 
@@ -42,7 +49,7 @@ export function Preloader() {
   useLayoutEffect(() => {
     if (!PLAY) return
     html!.classList.remove('intro')
-    if (performance.now() < LATEST_START) setOn(true)
+    if (inTime()) setOn(true)
     else markRevealed()
   }, [])
 

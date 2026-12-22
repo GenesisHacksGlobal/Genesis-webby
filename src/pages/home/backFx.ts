@@ -189,15 +189,16 @@ function edition(root: HTMLElement, reduced: boolean) {
   gsap.fromTo(
     $(sec, '.strike__line'),
     { scaleX: 0 },
-    { scaleX: 1, ease: 'none', scrollTrigger: { trigger: $(sec, '.paper__headline'), start: 'top 62%', end: 'top 30%', scrub: 0.5 } },
+    { scaleX: 1, ease: 'none', scrollTrigger: { trigger: sec, start: 'top 35%', end: 'top 5%', scrub: 0.5 } },
   )
+  // Triggered by the section: the paper itself is still spinning when positions are measured.
   gsap.from($$(sec, '.paper__dek, .paper__lead, .paper__col, .paper__box, .paper__foot'), {
     opacity: 0,
     y: 24,
     duration: 0.8,
     stagger: 0.09,
     ease: 'power3.out',
-    scrollTrigger: { trigger: $(sec, '.paper__cols'), start: 'top 78%', once: true },
+    scrollTrigger: { trigger: sec, start: 'top 45%', once: true },
   })
 }
 

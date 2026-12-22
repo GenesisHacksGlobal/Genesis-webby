@@ -3,6 +3,7 @@ import { photoSrcSet } from '../../data/images'
 import { createPress, type Press, type PressPanel } from './novelPress'
 import { heroParticles } from './heroParticles'
 import { playIntro } from '../../lib/fx'
+import { scrollToY } from '../../lib/scroll'
 import { whenRevealed } from '../../lib/transition'
 import { END, MAP_R, START, THROUGH, VIEWS, type CamState } from './angleViews'
 import type { AngleScene } from './angleScene'
@@ -98,8 +99,11 @@ function hero(root: HTMLElement, reduced: boolean, lite: boolean): Cleanup | voi
   const title = $(sec, '.hero__title')
   const chars = $$(title, '.ch')
   const ring = $<SVGEllipseElement>(sec, '.hero__ring ellipse')
-  const len = ring.getTotalLength()
-  ring.style.strokeDasharray = `${len}`
+  // The stroke does not scale with the SVG, so its dash is measured in screen pixels: Ramanujan's
+  // ellipse perimeter from the size on screen. The dash is removed once drawn, so a resize cannot open it.
+  const box = ring.getBoundingClientRect()
+  const [ra, rb] = [box.width / 2, box.height / 2]
+  const len = Math.ceil(Math.PI * (3 * (ra + rb) - Math.sqrt((3 * ra + rb) * (ra + 3 * rb)))) + 4
   // Once the ink disc has closed over the hero (see below), the object behind it stops drawing.
   let scroll: gsap.core.Timeline | null = null
   const field = lite
@@ -107,7 +111,6 @@ function hero(root: HTMLElement, reduced: boolean, lite: boolean): Cleanup | voi
     : lazyHeroField(sec, $<HTMLCanvasElement>(sec, '.hero__field'), reduced, () => (scroll?.progress() ?? 0) > 0.9)
   sec.classList.toggle('hero--lite', lite)
   if (reduced) {
-    ring.style.strokeDashoffset = '0'
     return field.destroy
   }
 
@@ -119,7 +122,7 @@ function hero(root: HTMLElement, reduced: boolean, lite: boolean): Cleanup | voi
     .from($$(sec, '.hero__hour'), { scaleY: 0, transformOrigin: '50% 0%', duration: 1.6, stagger: 0.03, ease: 'expo.inOut' }, 0)
     .from(chars, { yPercent: 118, duration: 1.25, stagger: 0.028, ease: 'expo.out' }, 0.1)
     .from($(sec, '.hero__zero em'), { yPercent: 118, duration: 1.25, ease: 'expo.out' }, 0.55)
-    .fromTo(ring, { strokeDashoffset: len }, { strokeDashoffset: 0, duration: 1.3, ease: 'power3.inOut' }, 0.9)
+    .fromTo(ring, { strokeDasharray: len, strokeDashoffset: len }, { strokeDashoffset: 0, duration: 1.3, ease: 'power3.inOut', clearProps: 'strokeDasharray,strokeDashoffset' }, 0.9)
     .from($$(sec, '.hero__fade'), { y: 24, opacity: 0, duration: 1, stagger: 0.08, ease: 'expo.out' }, 0.75)
   playIntro(intro)
   whenRevealed().then(() => field.start())
@@ -157,11 +160,15 @@ function hero(root: HTMLElement, reduced: boolean, lite: boolean): Cleanup | voi
     .to($$(sec, '.hero__line')[1], { xPercent: 10, duration: 1, ease: 'none' }, 0)
     .to($$(sec, '.hero__line')[2], { xPercent: -4, duration: 1, ease: 'none' }, 0)
     .to($(sec, '.hero__ring'), { rotate: 200, scale: 1.4, duration: 1, ease: 'none' }, 0)
-    .to($(sec, '.hero__foot'), { autoAlpha: 0, y: -40, duration: 0.25, ease: 'none' }, 0)
-    .to($(sec, '.hero__hours'), { yPercent: -30, autoAlpha: 0.2, duration: 1, ease: 'none' }, 0)
+    .to($(sec, '.hero__foot'), { opacity: 0, y: -40, duration: 0.25, ease: 'none' }, 0)
+    .set($(sec, '.hero__foot'), { pointerEvents: 'none' }, 0.25)
+    .to($(sec, '.hero__hours'), { yPercent: -30, opacity: 0.2, duration: 1, ease: 'none' }, 0)
     .fromTo(disc, { scale: 0 }, { scale: () => placeDisc(), duration: 0.5, ease: 'power2.in' }, 0.38)
     // The screen is never just ink: the next chapter is named on the disc as it closes.
-    .fromTo($(sec, '.hero__cut'), { autoAlpha: 0, y: 12 }, { autoAlpha: 1, y: 0, duration: 0.14, ease: 'none' }, 0.84)
+    .fromTo($(sec, '.hero__cut'), { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.14, ease: 'none' }, 0.84)
+
+  // The faded buttons stay in the page for screen readers and Tab, so focusing one brings the hero back.
+  $(sec, '.hero__foot').addEventListener('focusin', () => (scroll?.progress() ?? 0) > 0.1 && scrollToY(0))
 
   // Pointer: each letter near the cursor thins and widens, like the type is breathing.
   if (!isFinePointer()) return stop
@@ -529,7 +536,8 @@ function novel(root: HTMLElement, lite: boolean, reduced: boolean): Cleanup | vo
   const title = $(sec, '.ntitle')
   const canvas = $(sec, '.novel__press')
   const len = () => window.innerHeight * (pages.length * 1.6 + 0.7)
-  gsap.set(pages, { autoAlpha: 0 })
+  // Waiting plates are transparent, not hidden: their text stays readable to screen readers and find-in-page.
+  gsap.set(pages, { opacity: 0, pointerEvents: 'none' })
 
   // Pin at the top, but start the title card while the chapter is still rising into view.
   ScrollTrigger.create({ trigger: sec, start: 'top top', end: () => `+=${len()}`, pin: true, invalidateOnRefresh: true })
@@ -568,17 +576,17 @@ function novel(root: HTMLElement, lite: boolean, reduced: boolean): Cleanup | vo
   }
 
   // Title card, like the opening of a printed graphic novel.
-  tl.from(chars($(title, '.ntitle__main')), { yPercent: 110, autoAlpha: 0, rotate: 8, duration: 0.6, stagger: 0.03, ease: 'expo.out' }, 0)
-    .from($$(title, '.ntitle__kicker, .ntitle__sub'), { autoAlpha: 0, y: 16, duration: 0.4, stagger: 0.1 }, 0.25)
+  tl.from(chars($(title, '.ntitle__main')), { yPercent: 110, opacity: 0, rotate: 8, duration: 0.6, stagger: 0.03, ease: 'expo.out' }, 0)
+    .from($$(title, '.ntitle__kicker, .ntitle__sub'), { opacity: 0, y: 16, duration: 0.4, stagger: 0.1 }, 0.25)
     .to({}, { duration: 0.6 })
   let swapAt = tl.duration()
   if (press) {
     splashTo(0, 1, pointOf(stage), 0.7, 'power2.in', swapAt)
-    tl.set(title, { autoAlpha: 0 }, swapAt + 0.7)
+    tl.set(title, { opacity: 0 }, swapAt + 0.7)
     splashTo(1, 2, pointOf(stage), 0.85, 'power2.out', swapAt + 0.7)
     swapAt += 0.7
   } else {
-    tl.to(title, { autoAlpha: 0, yPercent: -12, duration: 0.5 }, swapAt)
+    tl.to(title, { opacity: 0, yPercent: -12, duration: 0.5 }, swapAt)
     swapAt += 0.4
   }
 
@@ -595,12 +603,12 @@ function novel(root: HTMLElement, lite: boolean, reduced: boolean): Cleanup | vo
     const nend = pg.querySelector<HTMLElement>('.nend')
     const focus = pg.querySelector<HTMLElement>('.npanel.is-focus')
     const ps = press ? press.panels.filter((p) => p.page === pg) : []
-    tl.set(pg, { autoAlpha: 1 }, swapAt)
+    tl.set(pg, { opacity: 1, pointerEvents: 'auto' }, swapAt)
 
     // The time stamp flickers into place; the title letters drop in.
     const stamp = $(pg, '.npage__time')
     tl.call(() => scrambleOnce(stamp), [], at)
-      .from(chars($(pg, '.npage__title')), { yPercent: 120, skewY: 10, autoAlpha: 0, duration: 0.5, stagger: 0.025, ease: 'expo.out' }, at)
+      .from(chars($(pg, '.npage__title')), { yPercent: 120, skewY: 10, opacity: 0, duration: 0.5, stagger: 0.025, ease: 'expo.out' }, at)
     if (press) {
       // Ruled, then printed: borders run clockwise, then the ink soaks in, panel after panel.
       tl.fromTo(ps, { rule: 0 }, { rule: 1, duration: 0.55, stagger: 0.16, ease: 'power1.inOut' }, at + 0.05)
@@ -613,8 +621,8 @@ function novel(root: HTMLElement, lite: boolean, reduced: boolean): Cleanup | vo
     // Captions: the box is drawn, then the narration types itself out.
     caps.forEach((cap, k) => {
       const c0 = at + 1.0 + k * 0.5
-      tl.fromTo(cap, { autoAlpha: 0, clipPath: 'inset(-10% 104% -16% -6%)' }, { autoAlpha: 1, clipPath: 'inset(-10% -8% -16% -6%)', duration: 0.22, ease: 'power2.out' }, c0)
-        .from(chars(cap), { autoAlpha: 0, duration: 0.01, stagger: 0.012, ease: 'none' }, c0 + 0.12)
+      tl.fromTo(cap, { opacity: 0, clipPath: 'inset(-10% 104% -16% -6%)' }, { opacity: 1, clipPath: 'inset(-10% -8% -16% -6%)', duration: 0.22, ease: 'power2.out' }, c0)
+        .from(chars(cap), { opacity: 0, duration: 0.01, stagger: 0.012, ease: 'none' }, c0 + 0.12)
     })
     if (hold) tl.fromTo(hold, { autoAlpha: 0, scale: 0 }, { autoAlpha: 1, scale: 1, duration: 0.5, ease: 'back.out(2.6)' }, at + 1.4)
     tl.to({}, { duration: 0.45 })
@@ -625,18 +633,29 @@ function novel(root: HTMLElement, lite: boolean, reduced: boolean): Cleanup | vo
     // Camera: push into the focus panel (with a zoom blur), then an ink splash cuts to the next plate.
     const t2 = tl.duration()
     tl.to(grid, { scale: 2.1, transformOrigin: () => `${focus.offsetLeft + focus.offsetWidth / 2}px ${focus.offsetTop + focus.offsetHeight / 2}px`, duration: 1.2, ease: 'power2.in' }, t2)
-      .to([head, ...caps, ...(hold ? [hold] : [])], { autoAlpha: 0, duration: 0.35 }, t2)
+      .to([head, ...caps], { opacity: 0, duration: 0.35 }, t2)
+    if (hold) tl.to(hold, { autoAlpha: 0, duration: 0.35 }, t2)
     if (press) {
       const fs = ps.find((p) => p.el === focus)
       if (fs) tl.fromTo(fs, { blur: 0 }, { blur: 1, duration: 1.2, ease: 'power2.in' }, t2)
       splashTo(0, 1, pointOf(focus), 0.6, 'power2.in', t2 + 0.7)
-      tl.set(pg, { autoAlpha: 0 }, t2 + 1.3)
+      tl.set(pg, { opacity: 0, pointerEvents: 'none' }, t2 + 1.3)
       splashTo(1, 2, pointOf(focus), 0.85, 'power2.out', t2 + 1.3)
       swapAt = t2 + 1.3
     } else {
-      tl.fromTo(wipes[i], { xPercent: -101 }, { xPercent: 101, duration: 1.1, ease: 'power1.inOut' }, t2 + 0.7).set(pg, { autoAlpha: 0 }, t2 + 1.25)
+      tl.fromTo(wipes[i], { xPercent: -101 }, { xPercent: 101, duration: 1.1, ease: 'power1.inOut' }, t2 + 0.7).set(pg, { opacity: 0, pointerEvents: 'none' }, t2 + 1.25)
       swapAt = t2 + 1.25
     }
+  })
+  // Tabbing to a link on a plate that is not showing scrolls the story to that plate.
+  pages.forEach((pg, i) => {
+    const onFocus = () => {
+      const st = tl.scrollTrigger
+      if (!st || pg.style.opacity !== '0') return
+      scrollToY(st.start + (Math.min(marks[i] + 2.6, tl.duration()) / tl.duration()) * (st.end - st.start))
+    }
+    pg.addEventListener('focusin', onFocus)
+    cleanups.push(() => pg.removeEventListener('focusin', onFocus))
   })
   tl.fromTo($(sec, '.novel__track i'), { scaleX: 0 }, { scaleX: 1, ease: 'none', duration: tl.duration() }, 0)
   return () => cleanups.forEach((c) => c())

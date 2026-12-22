@@ -162,9 +162,10 @@ export function heroScene(sec: HTMLElement, canvas: HTMLCanvasElement, reduced: 
     const vh = 2 * Math.tan(deg(camera.fov / 2)) * camera.position.z
     const vw = vh * camera.aspect
     const narrow = W < 860
-    place.x = narrow ? vw * 0.2 : vw * 0.24
+    // Wide screens: small enough, and far enough right, that the hour marks clear the headline.
+    place.x = narrow ? vw * 0.2 : vw * 0.275
     place.y = narrow ? -vh * 0.08 : 0
-    place.s = narrow ? Math.min(vw / 6.2, 0.82) : Math.min(vh / 4.6, vw / 7.4)
+    place.s = narrow ? Math.min(vw / 6.2, 0.82) : Math.min(vh / 4.6, vw / 8.8)
   }
   resize()
   const ro = new ResizeObserver(resize)

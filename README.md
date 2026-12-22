@@ -36,7 +36,8 @@ The participant table still needs converting to the keyed format. Do it in this 
    npm run certificates -- check api/_data/hackers-occupied-pune.json
    ```
 
-5. Commit the converted table, deploy, and look up one certificate on the live site.
+5. In `src/data/legal.json`, change the last sentence of "Certificate checks" to say the names are encrypted and the hashes are keyed.
+6. Commit the converted table, deploy, and look up one certificate on the live site.
 
 Never put raw participant data in this repo.
 

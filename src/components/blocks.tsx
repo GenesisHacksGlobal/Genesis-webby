@@ -148,7 +148,7 @@ export function Audience() {
           <div><dt className="mono">Registrations</dt><dd className="display">{HEADLINE.registrationsLabel}</dd></div>
           <div><dt className="mono">Women among builders</dt><dd className="display">{HEADLINE.womenShareLabel}</dd></div>
         </dl>
-        <p className="aud__note mono faint">Across Genesis and partner events, as of {HEADLINE.asOf}.</p>
+        <p className="aud__note mono faint">Across Genesis and partner events, to {EVENT_TOTALS.latestLabel}.</p>
       </div>
       <div className="aud__cell">
         <p className="mono faint">Top cities by events</p>

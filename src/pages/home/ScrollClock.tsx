@@ -77,7 +77,7 @@ export function ScrollClock() {
     const onScroll = () => {
       update()
       window.clearTimeout(still)
-      still = window.setTimeout(update, 1200)
+      still = window.setTimeout(update, 350)
     }
     ScrollTrigger.addEventListener('refresh', measure)
     const t = window.setTimeout(measure, 300)

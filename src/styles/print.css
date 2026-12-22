@@ -198,6 +198,8 @@
 .lineup__stage { position: relative; height: 100svh; overflow: hidden; touch-action: pan-y; }
 .lineup__gl, .lineup__still { display: none; position: absolute; inset: 0; width: 100%; height: 100%; }
 .lineup--live .lineup__gl { display: block; }
+/* Only the printed room holds the names, so the text under it depends on which picture is shown. */
+.lineup:not(.lineup--live) .lineup__if-live, .lineup--live .lineup__if-still { display: none; }
 .lineup--still .lineup__still { display: block; object-fit: cover; }
 .lineup:not(.lineup--live) .lineup__stage { height: auto; aspect-ratio: 16 / 9; max-height: 100svh; }
 .lineup--still .lineup__stage { aspect-ratio: 4 / 3; }

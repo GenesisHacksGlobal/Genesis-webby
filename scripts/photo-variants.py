@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Make the smaller copies of gallery photos that the site's srcset points at.
 
-For every public/gallery/**/<name>.webp (the 1280 px original) this writes
+For every original WebP in public/gallery/ and public/images/delhi/ this writes
 <name>-640.webp and <name>-960.webp next to it, unless they already exist and are newer.
 src/data/images.ts (photoSrcSet) builds the srcset from the same widths.
 
@@ -15,11 +15,12 @@ from PIL import Image
 
 WIDTHS = (640, 960)
 QUALITY = 78
-ROOT = Path(__file__).resolve().parent.parent / "public" / "gallery"
+PUBLIC = Path(__file__).resolve().parent.parent / "public"
+ROOTS = (PUBLIC / "gallery", PUBLIC / "images" / "delhi")
 
 
 def originals():
-    for p in sorted(ROOT.rglob("*.webp")):
+    for p in sorted(p for root in ROOTS for p in root.rglob("*.webp")):
         stem = p.stem
         if any(stem.endswith(f"-{w}") for w in WIDTHS):
             continue

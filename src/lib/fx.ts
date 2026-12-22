@@ -222,11 +222,12 @@ export function applyFx(root: HTMLElement, leave: Set<Element> = new Set()): Cle
   // ---- scrubbed --------------------------------------------------------------------
   q('[data-fx="scrub-words"]').forEach((el) => {
     // Words only, as inline spans: the text wraps by itself, so nothing needs splitting again, and it
-    // stays plain text to a screen reader. 0.45 is the lowest opacity that still passes contrast.
+    // stays plain text to a screen reader. These are the lowest opacities that pass contrast for
+    // large text on ink: 0.45 for paper-coloured words, 0.8 for the red ones.
     const split = SplitText.create(el, { type: 'words', tag: 'span', aria: 'none' })
     gsap.fromTo(
       split.words,
-      { opacity: 0.45 },
+      { opacity: (_, w: Element) => (w.closest('em') ? 0.8 : 0.45) },
       { opacity: 1, ease: 'none', stagger: 0.1, scrollTrigger: { trigger: el, start: 'top 82%', end: 'bottom 48%', scrub: true } },
     )
     cleanups.push(() => split.revert())

@@ -39,7 +39,8 @@ const CONTACT_ROLES = new Set([COMPANY_ROLE, "Student or campus community", "Org
  * Companies are not asked: the partner form, and /contact as "Company / brand". The forms show
  * the checkbox by the same rule.
  */
-const needsAgeCheck = (formType, role) => formType !== "partner" && !(formType === "contact" && role === COMPANY_ROLE);
+const needsAgeCheck = (formType, role, application) =>
+  formType === "partner" ? application === "event_partner" : !(formType === "contact" && role === COMPANY_ROLE);
 
 const LIMITS = {
   name: 200,
@@ -256,7 +257,7 @@ function validate(input) {
   // Other forms use `role` for free text (the organiser's role in their team), so only /contact is checked.
   const role = typeof input.role === "string" ? input.role.trim() : "";
   if (formType === "contact" && !CONTACT_ROLES.has(role)) return { error: "invalid_role" };
-  const ageConfirmed = needsAgeCheck(formType, role);
+  const ageConfirmed = needsAgeCheck(formType, role, input.application);
   if (ageConfirmed && input.age_confirmed !== true) return { error: "age_not_confirmed" };
 
   return { formType, name, email, phone, organization, message, ageConfirmed };

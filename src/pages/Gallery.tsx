@@ -159,7 +159,7 @@ export default function Gallery() {
               {GALLERY.map((p, i) => (
                 <li key={p.file} className={`gp ${isWide(i) ? 'gp--wide' : ''}`}>
                   <button type="button" onClick={() => setOpen(i)} data-cursor="Open" aria-label={`Open photo: ${p.caption}`}>
-                    <span className="frame" data-fx="img">
+                    <span className="frame">
                       <img src={p.src} srcSet={photoSrcSet(p.src)} sizes={isWide(i) ? WIDE_SIZES : GRID_SIZES} alt={p.alt} width={p.width} height={p.height} loading={i < FIRST_ROW ? 'eager' : 'lazy'} fetchPriority={i === 0 ? 'high' : undefined} decoding="async" />
                     </span>
                   </button>

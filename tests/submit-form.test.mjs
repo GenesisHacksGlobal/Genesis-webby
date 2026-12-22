@@ -106,6 +106,14 @@ describe('the 18-or-older confirmation', () => {
     })
   }
 
+  it('is required on, and kept for, an event partner application', async () => {
+    const data = { ...SENDER, formType: 'partner', application: 'event_partner' }
+    assert.deepEqual((await send(data)).body, { ok: false, error: 'age_not_confirmed' })
+    const res = await send({ ...data, age_confirmed: true })
+    assert.equal(res.status, 200)
+    assert.equal(res.row.payload.age_confirmed, true)
+  })
+
   it('cannot be skipped by claiming to be a company on another form', async () => {
     for (const formType of ['collaborate', 'work_with_us', 'delhi_interest']) {
       const res = await send({ ...SENDER, formType, role: 'Company / brand' })

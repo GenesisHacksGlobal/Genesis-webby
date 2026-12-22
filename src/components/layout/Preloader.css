@@ -5,7 +5,7 @@
  */
 html.intro body::before {
   content: ''; position: fixed; inset: 0; z-index: 94; background: var(--ink);
-  animation: pre-cover-out 0.4s ease-out 2.5s forwards;
+  animation: pre-cover-out 0.3s ease-out 0.9s forwards;
 }
 @keyframes pre-cover-out { to { opacity: 0; visibility: hidden; } }
 
