@@ -120,7 +120,7 @@
 .peek { position: fixed; left: 0; top: 0; z-index: 30; margin: 1.25rem 0 0 1.25rem; display: flex; flex-direction: column; gap: 0.35rem; padding: 1rem 1.25rem; min-width: 12rem; background: var(--amber); color: var(--ink); border-radius: 4px; pointer-events: none; visibility: hidden; transform-origin: 0 0; }
 .peek[data-role='Organiser'] { background: var(--violet); }
 .peek__cat { font-size: var(--step-2); }
-@media (max-width: 860px) { .feat, .archive__group, .archive__bar { grid-template-columns: 1fr; } .archive__year { position: static; } .arow { grid-template-columns: 1fr auto; } .arow__date, .arow__place { grid-column: 1 / -1; } .arow__place { display: block; } .arow__sep { display: inline; } .arow .is-named { display: none; } .filters__row { grid-template-columns: 1fr; } .archive__tools .search, .archive__tools .search input { width: 100%; } }
+@media (max-width: 860px) { .feat, .archive__group, .archive__bar { grid-template-columns: 1fr; } .archive__year { position: static; } .arow { grid-template-columns: 1fr auto; } .arow__date, .arow__place { grid-column: 1 / -1; } .arow__place { display: block; } .arow__sep { display: inline; } .arow .is-named { display: none; } .filters__row { grid-template-columns: 1fr; } .archive__tools .search, .archive__tools .search input, .sched__tools .search, .sched__tools .search input { width: 100%; } }
 
 /* delhi */
 .cd { display: grid; grid-template-columns: repeat(4, auto) 1fr; gap: 1rem clamp(1rem, 3vw, 3rem); align-items: end; margin-top: clamp(2.5rem, 6vw, 5rem); }
@@ -187,7 +187,7 @@
 /* gallery */
 /* The field sits inside the page gutters, in a frame of its own, so nothing runs off the screen edge. */
 .dragsec { padding-bottom: clamp(2.5rem, 6vw, 5rem); }
-.dragfield { position: relative; height: min(70vh, 640px); overflow: hidden; cursor: grab; touch-action: none; user-select: none; border: 1px solid var(--line); border-radius: 6px; outline-offset: 3px; }
+.dragfield { position: relative; height: min(70vh, 640px); overflow: hidden; cursor: grab; touch-action: pan-y; user-select: none; border: 1px solid var(--line); border-radius: 6px; outline-offset: 3px; }
 .dragfield.is-drag { cursor: grabbing; }
 /* Tiles are placed from the centre by --x and --y (in cells), so the sheet is laid out before any script runs; the drag code then moves them by transform. */
 .dragfield__tile { position: absolute; left: 50%; top: 50%; width: var(--tile, max(240px, 33.4% - 16px, 52vh - 24px)); aspect-ratio: 3 / 2; overflow: hidden; border-radius: 3px; background: var(--paper-3); transform: translate(calc(-50% + var(--x) * (100% + 16px)), calc(-50% + var(--y) * (100% + 16px))); will-change: transform; }

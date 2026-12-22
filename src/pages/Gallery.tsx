@@ -72,10 +72,14 @@ export default function Gallery() {
       vx = gsap.utils.clamp(-1.2, 1.2, dx * 0.05) || vx; vy = gsap.utils.clamp(-1.2, 1.2, dy * 0.05) || vy
       lx = e.clientX; ly = e.clientY
     }
-    const up = (e: PointerEvent) => {
+    const stop = () => {
       drag = false
       field.classList.remove('is-drag')
       if (reduced) { vx = 0; vy = 0 }
+    }
+    // pointercancel goes to stop, not here: on phones it means the swipe became a page scroll, which must not count as a tap.
+    const up = (e: PointerEvent) => {
+      stop()
       if (moved < 6) {
         const tile = (document.elementFromPoint(e.clientX, e.clientY) as HTMLElement | null)?.closest<HTMLElement>('.dragfield__tile')
         if (tile) setOpen(Number(tile.dataset.i))
@@ -99,13 +103,13 @@ export default function Gallery() {
     field.addEventListener('pointerdown', down)
     field.addEventListener('pointermove', move)
     field.addEventListener('pointerup', up)
-    field.addEventListener('pointercancel', up)
+    field.addEventListener('pointercancel', stop)
     field.addEventListener('keydown', key)
     gsap.ticker.add(render)
     return () => {
       ro.disconnect(); io.disconnect(); gsap.ticker.remove(render)
       field.removeEventListener('pointerdown', down); field.removeEventListener('pointermove', move)
-      field.removeEventListener('pointerup', up); field.removeEventListener('pointercancel', up); field.removeEventListener('keydown', key)
+      field.removeEventListener('pointerup', up); field.removeEventListener('pointercancel', stop); field.removeEventListener('keydown', key)
     }
   })
 
