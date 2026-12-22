@@ -7,7 +7,7 @@
  *
  * Each page's <head> also preloads what hydration needs, so it never waits on a request chain:
  * the route's lazy page chunk and the chunks it imports (modulepreload), their CSS (stylesheet),
- * and the two latin font files the first paint uses.
+ * and the three latin font files the first paint uses.
  *
  * Reads:
  *   dist/.routes.json          route table and meta (route-manifest plugin in vite.config.ts)
@@ -70,8 +70,16 @@ function pageFor(path) {
   return hit[1]
 }
 
-/** Latin files of the two fonts the first paint uses: Bricolage Grotesque (all display type) and Geist Mono (header, stamps). */
-const FIRST_PAINT_FONTS = ['bricolage-grotesque-latin-standard-normal.woff2', 'geist-mono-latin-wght-normal.woff2']
+/**
+ * Latin files of the fonts the first paint uses: Bricolage Grotesque (all display type), Geist Mono
+ * (header, stamps) and Instrument Serif italic (the second half of most page titles, which otherwise
+ * jumps up a few pixels when the font swaps in). src/main.tsx loads all three before it hydrates.
+ */
+const FIRST_PAINT_FONTS = [
+  'bricolage-grotesque-latin-standard-normal.woff2',
+  'geist-mono-latin-wght-normal.woff2',
+  'instrument-serif-latin-400-italic.woff2',
+]
 
 const { siteUrl, defaultImage, routes, notFound } = JSON.parse(readFileSync(ROUTES_FILE, 'utf8'))
 const manifest = JSON.parse(readFileSync(VITE_MANIFEST, 'utf8'))
