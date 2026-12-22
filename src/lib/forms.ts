@@ -139,7 +139,10 @@ export function useForm<T extends Record<string, unknown>>(initial: T) {
   const [alert, setAlert] = useState('')
   const set = <K extends keyof T>(key: K, value: T[K]) => {
     setValues((v) => ({ ...v, [key]: value }))
-    if (errors[key]) setErrors((e) => ({ ...e, [key]: undefined }))
+    if (!errors[key]) return
+    setErrors((e) => ({ ...e, [key]: undefined }))
+    // That was the last problem on the list, so the "fix these fields" message goes too.
+    if (!Object.entries(errors).some(([k, message]) => message && k !== key)) setAlert('')
   }
   const toggle = <K extends keyof T>(key: K, item: string) => {
     const list = (values[key] as unknown as string[]) || []

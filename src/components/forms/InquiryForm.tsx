@@ -16,7 +16,11 @@ export function InquiryForm({ kind }: { kind: 'collaborate' | 'contact' }) {
   const v = f.values
   // Everyone but a company confirms their age. On /contact that waits until they say who they are.
   const asksAge = isCollab || (v.role !== '' && v.role !== COMPANY)
-  const errors = asksAge ? f.errors : { ...f.errors, age: undefined }
+  /** For a company the age box goes away, and takes its answer and any error with it. */
+  const setRole = (role: string) => {
+    f.set('role', role)
+    if (role === COMPANY) f.set('age', false)
+  }
 
   const onSubmit = async (e: FormEvent) => {
     e.preventDefault()
@@ -61,20 +65,20 @@ export function InquiryForm({ kind }: { kind: 'collaborate' | 'contact' }) {
         <span className="req">*</span> required
       </p>
       <div className="form__grid">
-        <Field label="Full name" name="name" required value={v.name} onChange={(x) => f.set('name', x)} error={errors.name} autoComplete="name" disabled={busy} />
-        <Field label="Email" name="email" type="email" required value={v.email} onChange={(x) => f.set('email', x)} error={errors.email} autoComplete="email" disabled={busy} />
+        <Field label="Full name" name="name" required value={v.name} onChange={(x) => f.set('name', x)} error={f.errors.name} autoComplete="name" disabled={busy} />
+        <Field label="Email" name="email" type="email" required value={v.email} onChange={(x) => f.set('email', x)} error={f.errors.email} autoComplete="email" disabled={busy} />
         {isCollab && (
           <>
             <Field label="Club, company or event" name="organization" value={v.organization} onChange={(x) => f.set('organization', x)} autoComplete="organization" disabled={busy} />
-            <Field label="Phone or WhatsApp" name="phone" type="tel" value={v.phone} onChange={(x) => f.set('phone', x)} error={errors.phone} autoComplete="tel" disabled={busy} />
+            <Field label="Phone or WhatsApp" name="phone" type="tel" value={v.phone} onChange={(x) => f.set('phone', x)} error={f.errors.phone} autoComplete="tel" disabled={busy} />
           </>
         )}
         {isCollab ? (
           <Field as="select" className="full" label="How would you like to collaborate?" name="role" options={COLLAB} value={v.role} onChange={(x) => f.set('role', x)} disabled={busy} />
         ) : (
-          <Field as="select" className="full" label="I am reaching out as" name="role" required options={['Choose one', ...ROLES]} value={v.role} onChange={(x) => f.set('role', x)} error={errors.role} disabled={busy} />
+          <Field as="select" className="full" label="I am reaching out as" name="role" required options={['Choose one', ...ROLES]} value={v.role} onChange={setRole} error={f.errors.role} disabled={busy} />
         )}
-        {isCollab && <Field className="full" label="Website or social link" name="website" type="url" value={v.website} onChange={(x) => f.set('website', x)} error={errors.website} inputMode="url" disabled={busy} />}
+        {isCollab && <Field className="full" label="Website or social link" name="website" type="url" value={v.website} onChange={(x) => f.set('website', x)} error={f.errors.website} inputMode="url" disabled={busy} />}
         <Field
           className="full"
           as="textarea"
@@ -83,14 +87,14 @@ export function InquiryForm({ kind }: { kind: 'collaborate' | 'contact' }) {
           required
           value={v.message}
           onChange={(x) => f.set('message', x)}
-          error={errors.message}
+          error={f.errors.message}
           help={isCollab ? 'What you want to do together, expected dates and audience size.' : undefined}
           disabled={busy}
         />
       </div>
-      {asksAge && <AgeCheck checked={v.age} onChange={(x) => f.set('age', x)} error={errors.age} disabled={busy} />}
+      {asksAge && <AgeCheck checked={v.age} onChange={(x) => f.set('age', x)} error={f.errors.age} disabled={busy} />}
       <Honeypot value={v.honey} onChange={(x) => f.set('honey', x)} />
-      <FormAlert message={f.alert} errors={errors} />
+      <FormAlert message={f.alert} errors={f.errors} />
       <div className="form__foot">
         <PrivacyNote />
         <Button type="submit" variant="accent" disabled={busy}>
