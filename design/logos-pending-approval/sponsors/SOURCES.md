@@ -1,10 +1,10 @@
 # Sponsor strip logos: sources
 
-All files are white silhouettes on transparent backgrounds, trimmed, made by rendering the source and turning every inked pixel white (white lettering inside a shape, as in Salesforce's cloud, is knocked out). Logos are trademarks of their owners; they appear here to show brands that have backed Genesis events. Get each brand's approval for logo use before launch.
+All files are white silhouettes on transparent backgrounds, trimmed, made by rendering the source and turning every inked pixel white (white lettering inside a shape, as in Salesforce's cloud, is knocked out). Logos are trademarks of their owners; none of these files is used on the website, and a file here does not mean the brand backed a Genesis event (Google and Amazon are not in the lineup). Get each brand's written approval before using its logo.
 
 | File | Source | Licence of the source file |
 |---|---|---|
-| google.webp, youtube.webp, physics-wallah.webp, geeksforgeeks.webp | `public/brand-logos/` (already in this repo), trimmed | as supplied |
+| google.webp, youtube.webp, physics-wallah.webp, geeksforgeeks.webp | `../brand-logos/` (already in this repo), trimmed | as supplied |
 | amazon.webp | Wikimedia Commons, File:Amazon_logo.svg | Public domain (text logo) |
 | accenture.webp | Wikimedia Commons, File:Accenture_logo.svg | Public domain (text logo) |
 | redbull.webp | Wikimedia Commons, File:Logo_of_Red_bull.svg | Public domain (text logo) |

@@ -1,58 +1,70 @@
 import type { ReactNode } from 'react'
 import { Button } from '../../components/ui/Button'
-import { DELHI, photo } from '../../data/site'
+import { DELHI, EVENT_HOURS, PUNE_EVENT, photo, wallTime } from '../../data/site'
+import { CHAPTER, NIGHT_HOUR, ROUNDS_HOUR } from './chapters'
 
 /**
  * "The Genesis Experience": one hackathon weekend told as a graphic novel in four plates.
  * Every panel is a real photograph engraved into ink (scripts/engrave.py); press and hold
  * a panel to develop it back into the photograph. Narration lives in caption boxes, the way a
- * comic narrates: short, present tense, one idea per box.
+ * comic narrates: short, present tense, one idea per box. The times are the story clock's, and the
+ * headcount is Hackers Occupied Pune's, where the photographs were taken.
  */
 
 type Cap = { text: ReactNode; at: 'tl' | 'tr' | 'bl' | 'br'; tilt?: number }
 type Panel = { file: string; area: string; focus?: boolean; caps: Cap[]; pos?: string }
 type Plate = { id: string; time: string; title: string; layout: string; panels: Panel[] }
 
+/** The leading number of the sheet's '102 participants incl. …'. */
+const PUNE_HEADCOUNT = /^\d[\d,]*/.exec(PUNE_EVENT.participants ?? '')?.[0]
+if (!PUNE_HEADCOUNT) throw new Error(`src/pages/home/Novel.tsx: PUNE_EVENT.participants "${PUNE_EVENT.participants}" does not start with a number`)
+
+/** The four plates' times. Captions join them into one string, so SplitText sees one run of text and never breaks before a full stop. */
+const DOORS = wallTime(0)
+const ROUNDS = wallTime(ROUNDS_HOUR)
+const NIGHT = wallTime(NIGHT_HOUR)
+const DEMO = wallTime(EVENT_HOURS)
+
 const PLATES: Plate[] = [
   {
     id: 'doors',
-    time: 'Sat 09:00',
+    time: DOORS,
     title: 'Doors open',
     layout: 'doors',
     panels: [
-      { file: 'dsc09246', area: 'a', focus: true, caps: [{ at: 'tl', text: <>Sat 09:00. Two hundred strangers walk into <b>one room</b>.</>, tilt: -1.2 }] },
+      { file: 'dsc09246', area: 'a', focus: true, caps: [{ at: 'tl', text: <>{`${DOORS}. ${PUNE_HEADCOUNT} strangers walk into `}<b>one room</b>.</>, tilt: -1.2 }] },
       { file: 'dsc09188', area: 'b', caps: [{ at: 'bl', text: <>Nobody knows anyone yet.</>, tilt: 1.4 }] },
       { file: 'dsc09197', area: 'c', caps: [{ at: 'br', text: <>Everybody brought <b>an idea</b>.</>, tilt: -1 }] },
     ],
   },
   {
     id: 'rounds',
-    time: 'Sat 18:00',
+    time: ROUNDS,
     title: 'The rounds',
     layout: 'rounds',
     panels: [
       { file: 'dsc09243', area: 'a', caps: [{ at: 'tl', text: <>“Show me the error.”</>, tilt: 1.2 }] },
-      { file: 'dsc09252', area: 'b', focus: true, caps: [{ at: 'bl', text: <>Sat 18:00. Mentors walk the rows, <b>desk by desk</b>.</>, tilt: -1 }] },
+      { file: 'dsc09252', area: 'b', focus: true, caps: [{ at: 'bl', text: <>{`${ROUNDS}. Mentors walk the rows, `}<b>desk by desk</b>.</>, tilt: -1 }] },
       { file: 'dsc09267', area: 'c', caps: [{ at: 'br', text: <>Somebody stays to <b>fix it</b>.</>, tilt: 1.5 }] },
     ],
   },
   {
     id: 'night',
-    time: 'Sun 03:00',
+    time: NIGHT,
     title: 'Nobody goes home',
     layout: 'night',
     panels: [
-      { file: 'dsc09631', area: 'a', focus: true, caps: [{ at: 'tl', text: <>Sun 03:00. The building sleeps. <b>The room doesn't.</b></>, tilt: -1.4 }] },
+      { file: 'dsc09631', area: 'a', focus: true, caps: [{ at: 'tl', text: <>{`${NIGHT}. The building sleeps. `}<b>The room doesn't.</b></>, tilt: -1.4 }] },
       { file: 'dsc09397', area: 'b', caps: [{ at: 'bl', text: <>Cans, jokes, <b>one more commit</b>.</>, tilt: 1.6 }] },
     ],
   },
   {
     id: 'demo',
-    time: 'Sun 21:00',
+    time: DEMO,
     title: 'Demo',
     layout: 'demo',
     panels: [
-      { file: 'dsc09998', area: 'a', focus: true, pos: '50% 60%', caps: [{ at: 'tl', text: <>Sun 21:00. <b>Somebody ships.</b> Everybody starts.</>, tilt: -1 }] },
+      { file: 'dsc09998', area: 'a', focus: true, pos: '50% 60%', caps: [{ at: 'tl', text: <>{`${DEMO}. `}<b>Somebody ships.</b> Everybody starts.</>, tilt: -1 }] },
     ],
   },
 ]
@@ -81,7 +93,7 @@ function PanelView({ p, index }: { p: Panel; index: number }) {
 
 export function Novel() {
   return (
-    <section className="novel theme-paper" data-theme="paper" data-chapter="The weekend" data-hour="1.5" aria-labelledby="novel-title">
+    <section className="novel theme-paper" data-theme="paper" data-chapter={CHAPTER.weekend.name} data-hour={CHAPTER.weekend.hour} aria-labelledby="novel-title">
       <canvas className="novel__press" aria-hidden="true" />
       <div className="novel__bar wrap" aria-hidden="true">
         <span className="mono">The Genesis Experience</span>
@@ -97,7 +109,7 @@ export function Novel() {
       </h2>
       <div className="novel__stage">
         <div className="ntitle" aria-hidden="true">
-          <p className="ntitle__kicker mono">Chapter 02 · One weekend, start to finish</p>
+          <p className="ntitle__kicker mono">Chapter {CHAPTER.weekend.no} · One weekend, start to finish</p>
           <p className="ntitle__main display">
             The Genesis <em className="serif">Experience</em>
           </p>

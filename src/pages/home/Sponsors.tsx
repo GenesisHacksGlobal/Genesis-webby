@@ -1,43 +1,27 @@
-import type { CSSProperties } from 'react'
+import { EVENT_YEARS, LINEUP, LINEUP_TOTAL } from '../../data/site'
 
 /**
- * The strip under the hero: twelve of the biggest names that have backed a Genesis weekend,
- * as one quiet line of logos on ink. Logos are white silhouettes in public/sponsors/ (sources
- * and licences in public/sponsors/SOURCES.md), drawn through a CSS mask so they take the page's
- * paper colour and turn vermilion on hover.
+ * The strip under the hero: the headline tier of the lineup (LINEUP 'headliners' in
+ * src/data/site.ts) as one quiet line of names on ink, moving in a loop. Names only: logos stay off
+ * the site until each brand approves its mark in writing. The unapproved logo files are kept in
+ * design/logos-pending-approval/, outside public/, so they are not deployed.
  */
-type Logo = { name: string; slug: string; ar: number; scale?: number }
+const NAMES = (LINEUP.find((t) => t.id === 'headliners') ?? noHeadliners()).names
+/** Throws at module load, so a renamed tier fails the build instead of shipping an empty strip. */
+function noHeadliners(): never {
+  throw new Error("src/pages/home/Sponsors.tsx: LINEUP has no 'headliners' tier")
+}
 
-// ar: width / height of the trimmed file. scale: optical correction on top of the size rule.
-const LOGOS: Logo[] = [
-  { name: 'Google', slug: 'google', ar: 3.025 },
-  { name: 'Microsoft Azure', slug: 'microsoft-azure', ar: 4.391 },
-  { name: 'Amazon', slug: 'amazon', ar: 3.306 },
-  { name: 'GitHub', slug: 'github', ar: 4.969 },
-  { name: 'YouTube', slug: 'youtube', ar: 1.08 },
-  { name: 'Red Bull', slug: 'redbull', ar: 4.213, scale: 0.92 },
-  { name: 'Physics Wallah', slug: 'physics-wallah', ar: 0.993 },
-  { name: 'Salesforce', slug: 'salesforce', ar: 1.431, scale: 1.08 },
-  { name: 'Accenture', slug: 'accenture', ar: 3.788 },
-  { name: 'Tata Consultancy Services', slug: 'tcs', ar: 1.587, scale: 0.84 },
-  { name: 'Paytm', slug: 'paytm', ar: 3.119, scale: 0.92 },
-  { name: 'GeeksforGeeks', slug: 'geeksforgeeks', ar: 1.807 },
-]
+/** The years the events archive covers, e.g. '2024–2026'. */
+const YEARS = EVENT_YEARS.map(Number).filter((y) => y > 0)
+const SPAN = `${Math.min(...YEARS)}–${Math.max(...YEARS)}`
 
-/** Wide wordmarks get shorter and square marks taller, so every logo carries similar weight. */
-const height = (l: Logo) => (l.ar ** -0.35 * (l.scale ?? 1)).toFixed(3)
-
-function LogoRow({ copy }: { copy?: boolean }) {
+function NameRow({ copy }: { copy?: boolean }) {
   return (
     <ul className="spons__set" aria-hidden={copy || undefined}>
-      {LOGOS.map((l) => (
-        <li key={l.slug} className="spons__item">
-          <span
-            className="spons__logo"
-            role={copy ? undefined : 'img'}
-            aria-label={copy ? undefined : l.name}
-            style={{ '--src': `url(/sponsors/${l.slug}.webp)`, '--ar': l.ar, '--h': height(l) } as CSSProperties}
-          />
+      {NAMES.map((n) => (
+        <li key={n} className="spons__item display">
+          {n}
         </li>
       ))}
     </ul>
@@ -49,14 +33,17 @@ export function Sponsors() {
     <section className="spons theme-ink" data-theme="ink" aria-labelledby="spons-title">
       <div className="spons__head wrap">
         <h2 id="spons-title" className="spons__title mono">
-          In the room with
+          From the lineup
         </h2>
-        <p className="spons__note mono">Brands and partners at Genesis weekends, 2024–26</p>
+        <p className="spons__note mono">
+          {NAMES.length} of the {LINEUP_TOTAL} names in our lineup · Events {SPAN}
+        </p>
       </div>
       <div className="spons__window">
         <div className="spons__track">
-          <LogoRow />
-          <LogoRow copy />
+          <NameRow />
+          {/* The same names again, so the loop is seamless; screen readers get the list once. */}
+          <NameRow copy />
         </div>
       </div>
     </section>

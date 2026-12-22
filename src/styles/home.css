@@ -5,7 +5,8 @@
 
 /* ---- hero ---- */
 .hero { min-height: 100svh; overflow: clip; display: flex; z-index: 1; }
-.hero__hours { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(12, 1fr); pointer-events: none; padding-inline: var(--gutter); }
+/* One column per gap between hour marks (--cols, set from EVENT_HOURS in Home.tsx); the last mark sits on the right edge. */
+.hero__hours { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(var(--cols, 8), 1fr); pointer-events: none; padding-inline: var(--gutter); }
 .hero__hour { position: relative; border-left: 1px solid var(--line); }
 .hero__hour:last-child { position: absolute; right: var(--gutter); top: 0; bottom: 0; }
 .hero__hour i { position: absolute; top: calc(var(--header-h) + 0.5rem); left: 0.4rem; font-size: 0.65rem; font-style: normal; color: var(--fg-3); }
@@ -37,8 +38,11 @@
   .hero__lead, .hero__actions { grid-column: 1 / -1; justify-content: flex-start; }
   .hero__line--2 { padding-left: 8%; }
   .hero__meta span:nth-child(2) { display: none; }
-  .hero__hours { grid-template-columns: repeat(6, 1fr); }
-  .hero__hour:nth-child(n + 7):not(:last-child) { display: none; }
+  /* Phones: every other mark, so the ruler still runs from hour zero to the end at even steps. */
+  .hero__hours { grid-template-columns: repeat(var(--cols-sm, 4), 1fr); }
+  .hero__hour:nth-child(even):not(:last-child) { display: none; }
+  /* The gutter is too narrow for the last figure, so it sits inside its line. */
+  .hero__hour:last-child i { left: auto; right: 0.4rem; }
 }
 
 
@@ -75,6 +79,11 @@
 /* 3D mark layer */
 .hero.has-3d .hero__field { z-index: 1; }
 @media (max-width: 860px) { .hero.has-3d .hero__field { opacity: 1; } }
+
+/* Phones: the Delhi button carries the event's name and its date, so both buttons are set to fit the column. */
+@media (max-width: 480px) {
+  .hero__actions .btn { gap: 0.5rem; padding-left: 1.1rem; font-size: clamp(0.7rem, 3.6vw, 0.94rem); }
+}
 
 /* ===================== THE NOVEL ===================== */
 .novel { position: relative; z-index: 1; background: var(--paper); color: var(--ink); padding-block: var(--section); }
@@ -113,7 +122,7 @@
 .nhold[aria-pressed='true'] { background: var(--ink); animation: none; }
 .nhold[aria-pressed='true'] span::after { content: ' ✓'; }
 @keyframes holdpulse { 0% { box-shadow: 0 0 0 0 rgba(226, 59, 39, 0.45); } 70% { box-shadow: 0 0 0 18px rgba(226, 59, 39, 0); } 100% { box-shadow: 0 0 0 0 rgba(226, 59, 39, 0); } }
-.npanel.is-developed .ncap { opacity: 0.25; transition: opacity 300ms; }
+/* Captions have their own paper box, so they stay at full strength over a developed photograph: no dimming on .is-developed. */
 .nend { position: relative; display: flex; flex-direction: column; justify-content: flex-end; gap: 1.25rem; padding: clamp(1.25rem, 2.5vw, 2rem); background: var(--vermilion); color: var(--paper); --fg: var(--paper); --bg: var(--vermilion); --line-strong: rgba(242, 238, 230, 0.6); --accent: var(--ink); --accent-fg: var(--paper); }
 .nend__title { font-size: var(--step-4); text-transform: uppercase; font-stretch: 75%; }
 .nend__title em { text-transform: none; }
@@ -121,7 +130,7 @@
 .nwipe { display: none; }
 .novel__hint { margin: 2rem var(--gutter) 0; color: rgba(12, 11, 16, 0.55); }
 /* live: one plate on screen at a time, pinned */
-.novel--live { height: 100svh; padding: calc(var(--header-h) + 0.5rem) 0 1rem; display: flex; flex-direction: column; overflow: clip; }
+.novel--live { height: 100svh; padding: calc(var(--header-h) + 0.5rem) 0 2.25rem; display: flex; flex-direction: column; overflow: clip; }
 .novel--live .novel__bar { margin-bottom: 1rem; }
 .novel--live .novel__stage { position: relative; flex: 1; display: block; }
 .novel--live .npage { position: absolute; inset: 0 var(--gutter); }
@@ -129,15 +138,22 @@
 .novel--live .nwipe { display: block; position: absolute; inset: -10vh -10vw; z-index: 10; background: var(--ink); }
 .novel--live .nwipe::before { content: ''; position: absolute; top: 0; bottom: 0; right: 0; width: 22px; background: var(--vermilion); }
 .novel--live .novel__hint { position: absolute; left: 0; bottom: 0.6rem; margin: 0 var(--gutter); }
+/* On the night plate the small inset sits where the HOLD button goes; where it is too narrow for both, the button takes the free corner. */
+@media (max-width: 1100px) { .npage--night .nhold { right: auto; left: 22px; } }
 @media (max-width: 760px) {
   .npage--doors .npage__grid { grid-template-columns: 1fr 1fr; grid-template-areas: 'a a' 'b c'; }
   .npage--rounds .npage__grid { grid-template-columns: 1fr 1fr; grid-template-areas: 'b b' 'a c'; }
-  .npage--demo .npage__grid { grid-template-columns: 1fr; grid-template-areas: 'a' 'b'; }
+  /* The closing panel is as tall as its words; in a fixed row they ran up over the photograph. */
+  .npage--demo .npage__grid { grid-template-columns: 1fr; grid-template-rows: clamp(220px, 30vw, 420px) auto; grid-template-areas: 'a' 'b'; }
   .novel--live .npage--doors .npage__grid, .novel--live .npage--rounds .npage__grid { grid-template-rows: 1.5fr 1fr; }
   .novel--live .npage--demo .npage__grid { grid-template-rows: 1fr auto; }
+  .nend { padding-inline: clamp(0.9rem, 5vw, 2rem); }
   .npage--night .npanel--b { width: 52%; right: 18px; bottom: 18px; border-width: 5px; }
   .ncap { font-size: 0.66rem; max-width: 80%; padding: 0.5rem 0.6rem; }
   .nhold { width: 66px; height: 66px; right: 12px; bottom: 12px; font-size: 0.62rem; }
+  /* The HOLD button must not cover a caption: a caption beside it is narrower. */
+  .npanel.is-focus .ncap--bl { max-width: calc(100% - 108px); }
+  .npage--night .nhold { left: 12px; }
   .npage__title { font-size: var(--step-2); }
 }
 
@@ -171,7 +187,7 @@
 .novel--live .ntitle__main { font-size: clamp(3.4rem, 11vw, 11.5rem); max-width: 11ch; }
 .novel--live .ntitle .word { overflow: clip; }
 
-@media (max-width: 760px) { .novel--live .novel__hint { display: none; } }
+@media (max-width: 760px) { .novel--live .novel__hint { display: none; } .novel--live { padding-bottom: 1rem; } }
 
 /* ---- three words: one sculpture, one angle each ---- */
 /* Without WebGL (or with reduced motion) the words are plain type. */
@@ -222,30 +238,32 @@
 .hero--lite .hero__field { display: none; }
 .npanel { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 
-/* ---- Sponsors strip, right under the hero: one quiet line of logos on ink ---- */
+/* ---- Sponsors strip, right under the hero: one quiet line of names on ink (names only, no logos) ---- */
 .spons { position: relative; z-index: 1; padding: clamp(2.2rem, 5vw, 3.4rem) 0 clamp(2.6rem, 6vw, 4rem); }
 .spons__head { display: flex; justify-content: space-between; align-items: baseline; gap: 0.6rem 1.5rem; flex-wrap: wrap; margin-bottom: clamp(1.4rem, 3.2vw, 2.4rem); }
 .spons__title { font-size: 0.72rem; font-weight: 500; color: var(--vermilion); }
 .spons__note { color: rgba(242, 238, 230, 0.6); }
 .spons__window { overflow: hidden; -webkit-mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent); mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent); }
-.spons__track { display: flex; width: max-content; animation: spons-loop 46s linear infinite; }
+.spons__track { display: flex; width: max-content; animation: spons-loop 120s linear infinite; }
 .spons__window:hover .spons__track { animation-play-state: paused; }
-.spons__set { display: flex; align-items: center; flex-shrink: 0; gap: clamp(2.8rem, 6vw, 5.5rem); padding-right: clamp(2.8rem, 6vw, 5.5rem); }
-.spons__item { display: flex; align-items: center; }
-.spons__logo {
-  --logo: clamp(32px, 3.6vw, 50px);
-  display: block; height: calc(var(--logo) * var(--h)); width: calc(var(--logo) * var(--h) * var(--ar));
-  background-color: var(--paper); opacity: 0.78; transition: opacity 250ms, background-color 250ms;
-  -webkit-mask: var(--src) center / contain no-repeat; mask: var(--src) center / contain no-repeat;
+.spons__set { --spons-gap: clamp(1.4rem, 3vw, 2.6rem); display: flex; align-items: center; flex-shrink: 0; gap: var(--spons-gap); padding-right: var(--spons-gap); }
+/* Each name is followed by a small vermilion dot, so the loop reads name, dot, name with no seam. */
+.spons__item {
+  display: flex; align-items: center; gap: var(--spons-gap); white-space: nowrap;
+  font-size: clamp(1.3rem, 2.3vw, 2.1rem); font-weight: 600; font-stretch: 80%; letter-spacing: -0.02em; line-height: 1;
+  color: var(--paper); opacity: 0.78; transition: opacity 250ms, color 250ms;
 }
-.spons__item:hover .spons__logo { opacity: 1; background-color: var(--vermilion); }
+.spons__item::after { content: ''; width: 0.22em; height: 0.22em; border-radius: 50%; background: var(--vermilion); opacity: 0.85; }
+.spons__item:hover { opacity: 1; color: var(--vermilion); }
 @keyframes spons-loop { to { transform: translateX(-50%); } }
-/* Reduced motion: a still, centred wall with each logo once. */
+/* Reduced motion: a still, centred wall with each name once. */
 :root[data-motion='reduced'] .spons__track { animation: none; width: auto; }
 :root[data-motion='reduced'] .spons__set[aria-hidden] { display: none; }
-:root[data-motion='reduced'] .spons__set { flex-wrap: wrap; justify-content: center; padding: 0 var(--gutter); row-gap: 2rem; }
+:root[data-motion='reduced'] .spons__set { flex-shrink: 1; flex-wrap: wrap; justify-content: center; padding: 0 var(--gutter); row-gap: 1.1rem; }
+:root[data-motion='reduced'] .spons__item:last-child::after { display: none; }
 @media (prefers-reduced-motion: reduce) {
   :root:not([data-motion='full']) .spons__track { animation: none; width: auto; }
   :root:not([data-motion='full']) .spons__set[aria-hidden] { display: none; }
-  :root:not([data-motion='full']) .spons__set { flex-wrap: wrap; justify-content: center; padding: 0 var(--gutter); row-gap: 2rem; }
+  :root:not([data-motion='full']) .spons__set { flex-shrink: 1; flex-wrap: wrap; justify-content: center; padding: 0 var(--gutter); row-gap: 1.1rem; }
+  :root:not([data-motion='full']) .spons__item:last-child::after { display: none; }
 }
