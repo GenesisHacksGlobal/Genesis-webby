@@ -147,6 +147,8 @@ export function EventPartnerForm() {
   const [saved, setSaved] = useState(false)
   const panel = useRef<HTMLDivElement>(null)
   const root = useRef<HTMLFormElement>(null)
+  /** Set once the application is in, so an autosave still waiting cannot bring the deleted draft back. */
+  const sent = useRef(false)
 
   // Draft autosave: a long form should survive a closed tab. This device only.
   useEffect(() => {
@@ -167,6 +169,7 @@ export function EventPartnerForm() {
   }, [])
   useEffect(() => {
     const t = window.setTimeout(() => {
+      if (sent.current) return
       try {
         // Nothing typed yet: keep nothing on the device.
         if (isBlank(v)) return dropDraft()
@@ -237,6 +240,7 @@ export function EventPartnerForm() {
       company_website_confirm: v.honey,
     })
     if (r.ok) {
+      sent.current = true
       dropDraft()
       f.setStatus('success')
     } else {
