@@ -58,6 +58,12 @@ export async function visit(page: Page, path: string, { reducedMotion = false, i
     // The page's own status is a separate check: 200, or 404 for an unknown address.
     if (r.status() >= 400 && !r.request().isNavigationRequest()) errors.push(`HTTP ${r.status()}: ${r.url()}`)
   })
+  // A file that never got an answer (dropped connection, unknown host) has no response to record.
+  // Requests the page itself gives up, such as a photo it no longer needs, are not errors.
+  page.on('requestfailed', (r) => {
+    const reason = r.failure()?.errorText ?? 'no answer'
+    if (!/abort|cancel/i.test(reason)) errors.push(`${reason}: ${r.url()}`)
+  })
   page.on('request', (r) => requests.push(new URL(r.url()).pathname))
 
   await withoutAnalytics(page)

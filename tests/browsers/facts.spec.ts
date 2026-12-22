@@ -95,6 +95,12 @@ test('events: the latest card says "Latest partner event" and shows it', async (
   expect.soft(await shown(page.locator('main'))).toMatch(holds(`${EVENT_TOTALS.events}`))
 })
 
+test('gallery: one "Next up" card leads to Pune and one to Delhi', async ({ page }) => {
+  // The wording of every such card is checked page by page below; this makes sure there are cards to check.
+  await open(page, '/gallery')
+  for (const to of [PUNE.path, DELHI.path]) await expect.soft(page.locator(`.nextup__link[href="${to}"]`), to).toHaveCount(1)
+})
+
 test('Pune: the recap gives the headcount and the prize pool', async ({ page }) => {
   await open(page, PUNE.path)
   const text = await shown(page.locator('main'))

@@ -8,7 +8,7 @@ import { DIST, INDEXED, REMOTE, ROUTES } from './support/site'
 import { badWording } from './support/wording'
 
 /**
- * What ships. Reads dist/ as Vercel would upload it; no page is opened, so one project is enough.
+ * What ships. Reads dist/ as Vercel would upload it; no page is opened in a browser, so one project is enough.
  * Audit of 19 Dec 2026: fonts, unapproved logos and the participant data (pages 16, 17 and 19).
  */
 test.describe('build', () => {
@@ -21,6 +21,11 @@ test.describe('build', () => {
 
   test('dist/ holds a build', () => {
     expect(list()).toEqual(expect.arrayContaining(['index.html', '404.html', 'sitemap.xml', 'robots.txt']))
+  })
+
+  test('the pages under test are this build', async ({ request }) => {
+    // A server already on the port is reused, so it may be serving another checkout or an older build.
+    expect((await (await request.get('/')).text()) === readFileSync(join(DIST, 'index.html'), 'utf8'), 'the server answers with dist/index.html; if not, stop it and run again').toBe(true)
   })
 
   test('only the three open fonts ship', () => {

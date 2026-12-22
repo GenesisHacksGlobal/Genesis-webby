@@ -9,12 +9,12 @@ npm install                 # once
 npx playwright install      # once: downloads Chromium, Firefox and WebKit
 
 npm run test:browsers                                               # all six projects
-npm run test:browsers -- --project=chromium --project="Pixel 7"     # the quick pair, about 10 minutes
+npm run test:browsers -- --project=chromium --project="Pixel 7"     # the quick pair, 5 to 15 minutes: failures wait longer
 npm run test:browsers -- facts --project=chromium                   # one spec
 npm run test:browsers -- --project=chromium -g "/partner"           # tests whose name contains "/partner"
 ```
 
-The run builds the site and serves `dist/` on port 4173. If something already answers on that port, it is used as it is, without a new build: stop it first to test new code. Set `PLAYWRIGHT_PORT` to use another port.
+The run builds the site and serves `dist/` on port 4173. If something already answers on that port, it is used as it is, without a new build: stop it first to test new code. `build.spec.ts` fails if that server answers with another build than the one in `dist/`. Set `PLAYWRIGHT_PORT` to use another port.
 
 `tests/browsers/vercel-preview.config.mts` makes the local server answer as Vercel does, from the rules in `vercel.json`: the same headers, redirects and clean addresses, and a real 404. Plain `vite preview` answers 200 for every address.
 
@@ -67,7 +67,7 @@ The routes come from `allPaths()` in `src/data/routes.ts`, plus one unknown addr
 | The same three, after pressing End, and with reduced motion | A jump used to skip the reveals | 14 |
 | No sideways scroll | The audit's own script | 25 |
 | `alt` on every image, no `aria-label` without a role, `<li>` in every list, a caption on every table, no skipped heading level, no controls the Tab key reaches while nobody can see them | Screen readers and keyboards | 15 |
-| No script errors, console errors or files that fail to load | The audit's own script. There is no list of allowed errors | 25 |
+| No script errors, console errors, or files that fail to load (an HTTP error, or no answer at all) | The audit's own script. There is no list of allowed errors | 25 |
 
 Screenshots of every page go to `shots/<project>/<route>.png`. In `home.png` some scenes are blank, because they play only while you scroll; `home_reduced-motion.png` shows them all.
 
@@ -88,7 +88,7 @@ Expected values are read from `src/data/site.ts`. Do not type a figure into a te
 | Pune: headcount and prize pool | 12 |
 | Every page: none of the withdrawn lines in `support/wording.ts`, no exact day in Delhi's month while `datesConfirmed` is false, no time past the end of the event | 7 to 12 |
 | Every page: nothing is loaded from `/sponsors/` or `/brand-logos/` | 19 |
-| "Next up" cards show the Delhi date only when they lead to Delhi | 12 |
+| "Next up" cards show the Delhi date only when they lead to Delhi, and `/gallery` has one for Pune and one for Delhi | 12 |
 
 When the Delhi dates are confirmed, set them in `src/data/site.json` as usual: the date and venue rules switch off with `datesConfirmed`.
 
@@ -98,7 +98,7 @@ The intro plays on the home page only and clears by itself (13); each kind of pa
 
 ### `build.spec.ts`: what ships
 
-Reads `dist/`, in the `chromium` project only. Only Bricolage Grotesque, Geist Mono and Instrument Serif ship as fonts; no logo folders; no server code or participant data; the sitemap lists exactly the pages that are open to search engines (drafts and the certificate page are `noindex`, so they are not in it); every gallery photo has its 640 and 960 px copies; no withdrawn wording in the HTML or in the scripts' strings. If a photo copy is missing, run `scripts/photo-variants.py`.
+Reads `dist/`, in the `chromium` project only, and first checks that the server under test serves that build. Only Bricolage Grotesque, Geist Mono and Instrument Serif ship as fonts; no logo folders; no server code or participant data; the sitemap lists exactly the pages that are open to search engines (drafts and the certificate page are `noindex`, so they are not in it); every gallery photo has its 640 and 960 px copies; no withdrawn wording in the HTML or in the scripts' strings. If a photo copy is missing, run `scripts/photo-variants.py`.
 
 ### `perf.spec.ts`: what the home page costs
 
