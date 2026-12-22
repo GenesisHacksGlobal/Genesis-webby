@@ -60,26 +60,36 @@ export function ScrollClock() {
       const inStory = a.el.classList.contains('novel--live') && a.el.getBoundingClientRect().top <= 1
       setHidden(over || inStory || window.scrollY < window.innerHeight * 0.25 || (!!ftr && ftr.getBoundingClientRect().top < window.innerHeight * 0.85))
     }
-    const CONTENT = 'h1,h2,h3,h4,p,li,dt,dd,figure,figcaption,table,a,button,img,label,.plate,.paper,.doc,.ticket,.ledger,.tallyfig,.where,.prule,.pmast'
+    const CONTENT = 'h1,h2,h3,h4,p,li,dt,dd,figure:not(.npanel),figcaption,table,a,button,summary,img,label,.live,.nend,.plate,.paper,.doc,.ticket,.ledger,.tallyfig,.where,.prule,.pmast'
+    // It may sit on a picture: the story's photographs, the printed room and the sculpture.
+    const PICTURE = '.npanel__frame, .lineup__stage, .mani--live'
     const covers = () => {
       const el = ref.current
       if (!el) return false
       const r = el.getBoundingClientRect()
       const pts: Array<[number, number]> = [[r.left + 4, r.top + 4], [r.right - 4, r.top + 4], [r.left + r.width / 2, r.top + r.height / 2], [r.left + 4, r.bottom - 4], [r.right - 4, r.bottom - 4]]
       return pts.some(([x, y]) =>
-        document.elementsFromPoint(x, y).some((hit) => !hit.closest('.clock, .hdr, .cursor, .curtain') && !!hit.closest(CONTENT) && !hit.closest('.npage, .lineup__stage, .mani--live')),
+        document.elementsFromPoint(x, y).some((hit) => !hit.closest('.clock, .hdr, .cursor, .curtain') && !!hit.closest(CONTENT) && !hit.closest(PICTURE)),
       )
+    }
+    // Text that fades in after the last scroll event may land under the clock, so look once more when the page is still.
+    let still = 0
+    const onScroll = () => {
+      update()
+      window.clearTimeout(still)
+      still = window.setTimeout(update, 1200)
     }
     ScrollTrigger.addEventListener('refresh', measure)
     const t = window.setTimeout(measure, 300)
     const lenis = getLenis()
-    lenis?.on('scroll', update)
-    window.addEventListener('scroll', update, { passive: true })
+    lenis?.on('scroll', onScroll)
+    window.addEventListener('scroll', onScroll, { passive: true })
     return () => {
       ScrollTrigger.removeEventListener('refresh', measure)
       window.clearTimeout(t)
-      lenis?.off('scroll', update)
-      window.removeEventListener('scroll', update)
+      window.clearTimeout(still)
+      lenis?.off('scroll', onScroll)
+      window.removeEventListener('scroll', onScroll)
     }
   }, [])
 

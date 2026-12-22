@@ -11,9 +11,12 @@
 /* ---- 04 the plates ---- */
 .plate__date { color: var(--fg-2); text-transform: none; letter-spacing: 0; }
 /* The stamp states Genesis's role, so it is inked on a patch of paper: the plan's lines fade under the words. */
-.plate .stamp { background: rgba(242, 238, 230, 0.86); mix-blend-mode: normal; max-width: calc(100% - 2.8rem); text-align: center; line-height: 1.25; }
-/* Phones: "Organised by Genesis" stays on one line inside the frame. */
-@media (max-width: 560px) { .plate .stamp { font-size: clamp(0.66rem, 3.6vw, 0.95rem); letter-spacing: 0.12em; } }
+.plate .stamp { background: rgba(242, 238, 230, 0.86); mix-blend-mode: normal; white-space: nowrap; }
+/* On a narrow plate (phones, small laptops) the longest role, "Organised by Genesis", is sized to the plate so it stays inside the frame. */
+.plate__frame { container: plate / inline-size; }
+@container plate (max-width: 300px) {
+  .plate .stamp { padding: 0.5em 0.9em; font-size: clamp(0.6rem, calc((100cqw - 13px) / 16.2), 0.95rem); letter-spacing: 0.12em; }
+}
 
 /* ---- 05 the 3 a.m. edition: the news story under the lead photograph ---- */
 .paper__kicker--story { margin: 0.9rem 0 0.4rem; padding-top: 0.8rem; border-top: 1px solid var(--line-strong); }
