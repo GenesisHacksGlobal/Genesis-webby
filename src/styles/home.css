@@ -122,8 +122,7 @@
 .nhold[aria-pressed='true'] { background: var(--ink); animation: none; }
 .nhold[aria-pressed='true'] span::after { content: ' ✓'; }
 @keyframes holdpulse { 0% { box-shadow: 0 0 0 0 rgba(226, 59, 39, 0.45); } 70% { box-shadow: 0 0 0 18px rgba(226, 59, 39, 0); } 100% { box-shadow: 0 0 0 0 rgba(226, 59, 39, 0); } }
-/* While a panel is held its captions step back. On phones and with reduced motion every panel is already developed, so there they stay readable. */
-.novel--live .npanel.is-developed .ncap { opacity: 0.25; transition: opacity 300ms; }
+/* Captions have their own paper box, so they stay at full strength over a developed photograph: no dimming on .is-developed. */
 .nend { position: relative; display: flex; flex-direction: column; justify-content: flex-end; gap: 1.25rem; padding: clamp(1.25rem, 2.5vw, 2rem); background: var(--vermilion); color: var(--paper); --fg: var(--paper); --bg: var(--vermilion); --line-strong: rgba(242, 238, 230, 0.6); --accent: var(--ink); --accent-fg: var(--paper); }
 .nend__title { font-size: var(--step-4); text-transform: uppercase; font-stretch: 75%; }
 .nend__title em { text-transform: none; }
