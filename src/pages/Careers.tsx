@@ -19,7 +19,7 @@ export default function Careers() {
   const pick = (i: number) => {
     if (i === active) return
     setActive(i)
-    if (!isReduced() && panel.current) gsap.fromTo(panel.current.children, { y: 30, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.7, stagger: 0.05, ease: 'expo.out' })
+    if (!isReduced() && panel.current) gsap.fromTo(panel.current.children, { y: 30, opacity: 0 }, { y: 0, opacity: 1, duration: 0.7, stagger: 0.05, ease: 'expo.out' })
   }
   // Opens the form with this area picked. There are no open roles here, only areas to help in.
   const start = (value: string) => {

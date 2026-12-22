@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { isReduced } from '../../lib/motion'
 import { EVENT_TOTALS } from '../../data/site'
 
@@ -17,13 +17,15 @@ const midSentence = (s: string) => (/^[A-Z][a-z]/.test(s) ? s[0].toLowerCase() +
  */
 export function LiveCount({ value, label, size = 'xl', className = '', upTo = EVENT_TOTALS.latestLabel }: { value: number; label: string; size?: 'xl' | 'm'; className?: string; upTo?: string }) {
   const ref = useRef<HTMLDivElement>(null)
-  const [on, setOn] = useState(false)
+  // Starts on the real figure, so the server HTML and a visitor who is already looking at it never see zeros.
+  const [on, setOn] = useState(true)
   const text = new Intl.NumberFormat('en-IN').format(value)
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const el = ref.current
-    if (!el) return
-    if (isReduced()) return setOn(true)
+    // Only a counter still below the screen winds back to zero, to spin up when it arrives.
+    if (!el || isReduced() || el.getBoundingClientRect().top < window.innerHeight) return
+    setOn(false)
     const io = new IntersectionObserver(([e]) => {
       if (e.isIntersecting) {
         setOn(true)

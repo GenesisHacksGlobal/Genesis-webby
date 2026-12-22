@@ -1,7 +1,7 @@
 import type { CSSProperties, ReactNode } from 'react'
 import { Button } from '../components/ui/Bits'
 import { gsap, isFinePointer } from '../lib/motion'
-import { whenRevealed } from '../lib/transition'
+import { playIntro } from '../lib/fx'
 import { DELHI } from '../data/site'
 
 /**
@@ -105,18 +105,18 @@ export function delhiHeroFx(root: HTMLElement, reduced: boolean) {
 
   gsap.set(strips, { clipPath: 'inset(100% 0% 0% 0%)' })
   gsap.set(imgs, { scale: 1.25 })
-  gsap.set(chars, { yPercent: (i) => drops[i], autoAlpha: 0, rotation: (i) => [-8, 6, -4, 7, -6][i] })
-  gsap.set(sec.querySelectorAll('.dh__top > *, .dh__dots i, .dh__foot > *'), { autoAlpha: 0, y: 24 })
+  gsap.set(chars, { yPercent: (i) => drops[i], opacity: 0, rotation: (i) => [-8, 6, -4, 7, -6][i] })
+  gsap.set(sec.querySelectorAll('.dh__top > *, .dh__dots i, .dh__foot > *'), { opacity: 0, y: 24 })
 
   const intro = gsap.timeline({ paused: true, defaults: { ease: 'expo.out' } })
   intro
     .to(order.map((i) => strips[i]), { clipPath: 'inset(0% 0% 0% 0%)', duration: 1.4, stagger: 0.09 }, 0)
     .to(order.map((i) => imgs[i]), { scale: 1.06, duration: 2.2, stagger: 0.09, ease: 'power3.out' }, 0)
-    .to(order.map((i) => chars[i]), { yPercent: 0, autoAlpha: 1, rotation: 0, duration: 1.1, stagger: 0.08, ease: 'back.out(1.5)' }, 0.55)
-    .to(sec.querySelectorAll('.dh__top > *'), { autoAlpha: 1, y: 0, duration: 1, stagger: 0.08 }, 0.3)
-    .to(sec.querySelectorAll('.dh__dots i'), { autoAlpha: 1, y: 0, duration: 0.6, stagger: 0.06, ease: 'back.out(3)' }, 0.8)
-    .to(sec.querySelectorAll('.dh__foot > *'), { autoAlpha: 1, y: 0, duration: 1, stagger: 0.08 }, 1)
-  whenRevealed().then(() => intro.play())
+    .to(order.map((i) => chars[i]), { yPercent: 0, opacity: 1, rotation: 0, duration: 1.1, stagger: 0.08, ease: 'back.out(1.5)' }, 0.55)
+    .to(sec.querySelectorAll('.dh__top > *'), { opacity: 1, y: 0, duration: 1, stagger: 0.08 }, 0.3)
+    .to(sec.querySelectorAll('.dh__dots i'), { opacity: 1, y: 0, duration: 0.6, stagger: 0.06, ease: 'back.out(3)' }, 0.8)
+    .to(sec.querySelectorAll('.dh__foot > *'), { opacity: 1, y: 0, duration: 1, stagger: 0.08 }, 1)
+  playIntro(intro)
 
   // Scroll: every strip sits at its own depth, and the fort pans inside it.
   const depth = [0.55, 1, 0.35, 0.85, 0.65]

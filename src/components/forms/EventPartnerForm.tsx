@@ -189,7 +189,7 @@ export function EventPartnerForm() {
     f.setAlert('')
     if (root.current) scrollToY(root.current, { offset: -100 })
     if (!isReduced() && panel.current) {
-      requestAnimationFrame(() => gsap.fromTo(panel.current!.children, { y: 26, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.6, stagger: 0.04, ease: 'expo.out' }))
+      requestAnimationFrame(() => gsap.fromTo(panel.current!.children, { y: 26, opacity: 0 }, { y: 0, opacity: 1, duration: 0.6, stagger: 0.04, ease: 'expo.out' }))
     }
   }
   const next = () => {

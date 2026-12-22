@@ -74,8 +74,8 @@ function PanelView({ p, index }: { p: Panel; index: number }) {
   return (
     <figure className={`npanel npanel--${p.area} ${p.focus ? 'is-focus' : ''}`} style={{ gridArea: p.area }} data-hold>
       <div className="npanel__frame">
-        <img className="npanel__ink" src={`/story/${p.file}.png`} alt={ph.alt} width={1600} height={1066} loading={index < 3 ? 'eager' : 'lazy'} style={{ objectPosition: p.pos }} />
-        <img className="npanel__photo" src={ph.src} alt="" aria-hidden="true" width={ph.width} height={ph.height} loading="lazy" style={{ objectPosition: p.pos }} />
+        <img className="npanel__ink" src={`/story/${p.file}.webp`} alt={ph.alt} width={900} height={600} loading={index < 3 ? 'eager' : 'lazy'} style={{ objectPosition: p.pos }} />
+        <img className="npanel__photo" data-src={ph.src} alt="" aria-hidden="true" width={ph.width} height={ph.height} loading="lazy" style={{ objectPosition: p.pos }} />
       </div>
       {p.caps.map((c, i) => (
         <figcaption key={i} className={`ncap ncap--${c.at}`} style={{ '--tilt': `${c.tilt ?? 0}deg` } as React.CSSProperties}>

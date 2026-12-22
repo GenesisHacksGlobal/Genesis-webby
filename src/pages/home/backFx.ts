@@ -107,11 +107,11 @@ function ledger(root: HTMLElement, reduced: boolean) {
   const tl = gsap.timeline({ paused: true })
   rows.forEach((r, i) => {
     tl.fromTo($(r, '.ledger__dots'), { scaleX: 0 }, { scaleX: 1, transformOrigin: '0% 50%', duration: 0.5, ease: 'power2.out' }, i * 0.14)
-      .fromTo($(r, 'dd'), { scale: 1.5, autoAlpha: 0, rotate: -4 }, { scale: 1, autoAlpha: 1, rotate: 0, duration: 0.35, ease: 'back.out(3)' }, i * 0.14 + 0.38)
+      .fromTo($(r, 'dd'), { scale: 1.5, opacity: 0, rotate: -4 }, { scale: 1, opacity: 1, rotate: 0, duration: 0.35, ease: 'back.out(3)' }, i * 0.14 + 0.38)
   })
   ScrollTrigger.create({ trigger: $(root, '.ledger'), start: 'top 82%', once: true, onEnter: () => tl.play() })
   gsap.from($$(root, '.where__list li'), {
-    autoAlpha: 0,
+    opacity: 0,
     x: -14,
     duration: 0.5,
     stagger: 0.035,
@@ -141,11 +141,11 @@ function plates(root: HTMLElement, reduced: boolean): Cleanup | void {
   // Each plate: the double frame is ruled, the plan is drawn, and the stamp lands with a thunk.
   const plateIn = (card: HTMLElement, st: ScrollTrigger.Vars) => {
     const paths = prep(card)
-    const tl = gsap.timeline({ scrollTrigger: { ...st, toggleActions: 'play none none reverse' } })
+    const tl = gsap.timeline({ scrollTrigger: { ...st, once: true } })
     tl.fromTo(card.querySelector('.plate__frame'), { clipPath: 'inset(0% 100% 0% 0%)' }, { clipPath: 'inset(0% 0% 0% 0%)', duration: 0.7, ease: 'power3.inOut' })
     if (paths.length) tl.to(paths, { strokeDashoffset: 0, duration: 1.3, stagger: 0.012, ease: 'power2.inOut' }, 0.35)
     const stamp = card.querySelector('.stamp')
-    if (stamp) tl.fromTo(stamp, { scale: 2.4, autoAlpha: 0, rotate: 8 }, { scale: 1, autoAlpha: 0.92, rotate: -9, duration: 0.32, ease: 'power4.in' }, 1.1).to(card, { x: '+=3', duration: 0.05, yoyo: true, repeat: 3 }, 1.42)
+    if (stamp) tl.fromTo(stamp, { scale: 2.4, opacity: 0, rotate: 8 }, { scale: 1, opacity: 0.92, rotate: -9, duration: 0.32, ease: 'power4.in' }, 1.1).to(card, { x: '+=3', duration: 0.05, yoyo: true, repeat: 3 }, 1.42)
     return tl
   }
   mm.add('(min-width: 768px)', () => {
@@ -183,8 +183,8 @@ function edition(root: HTMLElement, reduced: boolean) {
   // The old film montage: the front page spins up out of the dark and lands on the desk.
   gsap.fromTo(
     paper,
-    { rotate: -620, scale: 0.12, autoAlpha: 0.2 },
-    { rotate: -1.6, scale: 1, autoAlpha: 1, ease: 'power3.out', scrollTrigger: { trigger: sec, start: 'top 85%', end: 'top 5%', scrub: 0.6 } },
+    { rotate: -620, scale: 0.12, opacity: 0.2 },
+    { rotate: -1.6, scale: 1, opacity: 1, ease: 'power3.out', scrollTrigger: { trigger: sec, start: 'top 85%', end: 'top 5%', scrub: 0.6 } },
   )
   gsap.fromTo(
     $(sec, '.strike__line'),
@@ -192,7 +192,7 @@ function edition(root: HTMLElement, reduced: boolean) {
     { scaleX: 1, ease: 'none', scrollTrigger: { trigger: $(sec, '.paper__headline'), start: 'top 62%', end: 'top 30%', scrub: 0.5 } },
   )
   gsap.from($$(sec, '.paper__dek, .paper__lead, .paper__col, .paper__box, .paper__foot'), {
-    autoAlpha: 0,
+    opacity: 0,
     y: 24,
     duration: 0.8,
     stagger: 0.09,
@@ -217,11 +217,11 @@ function callsheet(root: HTMLElement, reduced: boolean) {
   gsap
     .timeline({ scrollTrigger: { trigger: marked, start: 'top 55%', once: true } })
     .to(ring, { strokeDashoffset: 0, duration: 0.9, ease: 'power2.inOut' })
-    .from($(sec, '.doc__margin'), { autoAlpha: 0, x: -10, rotate: -12, duration: 0.5, ease: 'back.out(2)' }, 0.6)
+    .from($(sec, '.doc__margin'), { opacity: 0, x: -10, rotate: -12, duration: 0.5, ease: 'back.out(2)' }, 0.6)
   gsap.fromTo(
     $(sec, '.stamp--doc'),
-    { scale: 2.6, autoAlpha: 0, rotate: 14 },
-    { scale: 1, autoAlpha: 0.9, rotate: 7, duration: 0.32, ease: 'power4.in', scrollTrigger: { trigger: $(sec, '.doc__notes'), start: 'top 80%', once: true } },
+    { scale: 2.6, opacity: 0, rotate: 14 },
+    { scale: 1, opacity: 0.9, rotate: 7, duration: 0.32, ease: 'power4.in', scrollTrigger: { trigger: $(sec, '.doc__notes'), start: 'top 80%', once: true } },
   )
 }
 
@@ -391,7 +391,7 @@ function admit(root: HTMLElement, reduced: boolean): Cleanup | void {
   const ticket = $(sec, '.ticket')
   const stub = $(sec, '.ticket__stub')
   // The ticket rises out of the fold, then tears at the perforation as you read on.
-  gsap.fromTo(ticket, { yPercent: 38, rotate: 5, autoAlpha: 0 }, { yPercent: 0, rotate: -2, autoAlpha: 1, ease: 'power3.out', scrollTrigger: { trigger: sec, start: 'top 80%', end: 'top 20%', scrub: 0.6 } })
+  gsap.fromTo(ticket, { yPercent: 38, rotate: 5, opacity: 0.45 }, { yPercent: 0, rotate: -2, opacity: 1, ease: 'power3.out', scrollTrigger: { trigger: sec, start: 'top 80%', end: 'top 20%', scrub: 0.6 } })
   gsap.fromTo(stub, { rotate: 0, x: 0, y: 0 }, { rotate: 9, x: 34, y: 14, ease: 'power2.in', scrollTrigger: { trigger: sec, start: 'top 10%', end: 'bottom 70%', scrub: 0.6 } })
   const lines = $$<SVGPathElement>(sec, '.ticket__guilloche path')
   lines.forEach((p) => {
@@ -438,13 +438,13 @@ function credits(root: HTMLElement, reduced: boolean) {
     .fromTo(arc, { strokeDashoffset: 1 }, { strokeDashoffset: 0, ease: 'none' }, 0)
     .to(o, { h: EVENT_HOURS, ease: 'none', onUpdate: () => (hh.textContent = String(Math.round(o.h))) }, 0)
     .from($$(sec, '.demo__tick'), { opacity: 0.08, stagger: 0.01, ease: 'none' }, 0)
-  // The roll: each credit rises out of the dark and fades as it leaves, like a film's end titles.
+  // The roll: each credit brightens as it rises and dims as it leaves, but stays readable throughout.
   $$(sec, '.endroll__head, .endroll__row, .endroll__end').forEach((el) => {
     gsap
       .timeline({ scrollTrigger: { trigger: el, start: 'top bottom', end: 'bottom top', scrub: true } })
-      .fromTo(el, { autoAlpha: 0, y: 40 }, { autoAlpha: 1, y: 0, ease: 'power2.out', duration: 0.3 })
-      .to(el, { autoAlpha: 1, duration: 0.45 })
-      .to(el, { autoAlpha: 0.15, ease: 'power1.in', duration: 0.25 })
+      .fromTo(el, { opacity: 0.45, y: 40 }, { opacity: 1, y: 0, ease: 'power2.out', duration: 0.3 })
+      .to(el, { opacity: 1, duration: 0.45 })
+      .to(el, { opacity: 0.45, ease: 'power1.in', duration: 0.25 })
   })
 }
 

@@ -8,13 +8,15 @@ import { Audience, OutcomeStack, Packages, PartnerNames, ProofRows, SponsorQuote
 import { PartnerForm } from '../components/forms/PartnerForm'
 import { EventPartnerForm } from '../components/forms/EventPartnerForm'
 import { useFx } from '../lib/fx'
+import { useHydrated } from '../lib/useHydrated'
 import { DELHI, HEADLINE, PARTNER_PACKAGES, SPONSOR_OUTCOMES } from '../data/site'
 
 export default function Partner() {
   const ref = useRef<HTMLDivElement>(null)
   useFx(ref, stackFx)
   const [params, setParams] = useSearchParams()
-  const mode: 'sponsor' | 'event' = params.get('form') === 'event' ? 'event' : 'sponsor'
+  const hydrated = useHydrated()
+  const mode: 'sponsor' | 'event' = hydrated && params.get('form') === 'event' ? 'event' : 'sponsor'
   const pick = (m: 'sponsor' | 'event') => {
     const next = new URLSearchParams(params)
     if (m === 'event') next.set('form', 'event')

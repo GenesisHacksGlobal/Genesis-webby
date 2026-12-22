@@ -2,6 +2,7 @@ import { gsap, ScrollTrigger, SplitText, isFinePointer } from '../../lib/motion'
 import { photoSrcSet } from '../../data/images'
 import { createPress, type Press, type PressPanel } from './novelPress'
 import { heroParticles } from './heroParticles'
+import { playIntro } from '../../lib/fx'
 import { whenRevealed } from '../../lib/transition'
 import { END, MAP_R, START, THROUGH, VIEWS, type CamState } from './angleViews'
 import type { AngleScene } from './angleScene'
@@ -119,11 +120,9 @@ function hero(root: HTMLElement, reduced: boolean, lite: boolean): Cleanup | voi
     .from(chars, { yPercent: 118, duration: 1.25, stagger: 0.028, ease: 'expo.out' }, 0.1)
     .from($(sec, '.hero__zero em'), { yPercent: 118, duration: 1.25, ease: 'expo.out' }, 0.55)
     .fromTo(ring, { strokeDashoffset: len }, { strokeDashoffset: 0, duration: 1.3, ease: 'power3.inOut' }, 0.9)
-    .from($$(sec, '.hero__fade'), { y: 24, autoAlpha: 0, duration: 1, stagger: 0.08, ease: 'expo.out' }, 0.75)
-  whenRevealed().then(() => {
-    intro.play()
-    field.start()
-  })
+    .from($$(sec, '.hero__fade'), { y: 24, opacity: 0, duration: 1, stagger: 0.08, ease: 'expo.out' }, 0.75)
+  playIntro(intro)
+  whenRevealed().then(() => field.start())
 
   // Phones: no pinned runway, the hero simply scrolls away.
   if (lite) return stop

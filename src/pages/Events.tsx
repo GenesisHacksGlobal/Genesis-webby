@@ -4,6 +4,7 @@ import { Page } from '../components/layout/Page'
 import { PageHero, Stat } from '../components/layout/PageHero'
 import { Kicker, NextUp, SectionHead, Tag } from '../components/ui/Bits'
 import { useFx } from '../lib/fx'
+import { useHydrated } from '../lib/useHydrated'
 import { gsap, Flip, ScrollTrigger, isFinePointer, isReduced } from '../lib/motion'
 import { CITY_COUNT, DELHI, EVENTS, EVENT_CATEGORIES, EVENT_CITIES, EVENT_ROLES, EVENT_TOTALS, EVENT_YEARS, LATEST_PARTNER_EVENT, roleLabel, type EventRow } from '../data/site'
 
@@ -45,14 +46,17 @@ export default function Events() {
   const flip = useRef<ReturnType<typeof Flip.getState> | null>(null)
   // Search and filters live in the URL (?q=&role=&category=&year=&city=) so a view can be shared and Back restores it.
   const [params, setParams] = useSearchParams()
-  const urlQ = params.get('q') ?? ''
+  // What the page shows: no query until hydration is done, because the HTML was built without one.
+  const hydrated = useHydrated()
+  const view = useMemo(() => (hydrated ? params : new URLSearchParams()), [hydrated, params])
+  const urlQ = view.get('q') ?? ''
   // The search box keeps its own state so typing never waits on the router; Back/Forward pull it from the URL.
   const [q, setQLocal] = useState(urlQ)
   const navType = useNavigationType()
   useEffect(() => {
     if (navType === 'POP') setQLocal(urlQ)
   }, [urlQ, navType])
-  const f = useMemo(() => fromParams(params), [params])
+  const f = useMemo(() => fromParams(view), [view])
   const write = (next: Partial<Filters> & { q?: string }, replace = false) => {
     const p = new URLSearchParams(params)
     Object.entries(next).forEach(([k, v]) => (v ? p.set(k, v) : p.delete(k)))
@@ -69,7 +73,12 @@ export default function Events() {
     setQLocal('')
     setParams(p, { preventScrollReset: true })
   }
-  const [open, setOpen] = useState(() => KEYS.some((k) => params.get(k)))
+  const [open, setOpen] = useState(() => KEYS.some((k) => view.get(k)))
+  // A shared, filtered link opens the panel once the query is known.
+  useEffect(() => {
+    if (hydrated && KEYS.some((k) => params.get(k))) setOpen(true)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hydrated])
 
   useFx(ref, (root, reduced) => {
     if (reduced || !isFinePointer()) return
@@ -128,7 +137,7 @@ export default function Events() {
       duration: 0.7,
       ease: 'expo.out',
       stagger: 0.008,
-      onEnter: (els) => gsap.fromTo(els, { autoAlpha: 0, y: 24 }, { autoAlpha: 1, y: 0, duration: 0.6, stagger: 0.01 }),
+      onEnter: (els) => gsap.fromTo(els, { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.6, stagger: 0.01 }),
       onComplete: () => ScrollTrigger.refresh(),
     })
     flip.current = null
@@ -203,7 +212,7 @@ export default function Events() {
                 )}
               </div>
             </div>
-            <div className={`acc__panel ${open ? 'is-open' : ''}`}>
+            <div className={`acc__panel ${open ? 'is-open' : ''}`} inert={!open}>
               <div>
                 <div className="filters">
                   <FilterRow label="Genesis role" options={EVENT_ROLES} text={roleLabel} value={f.role} onPick={(v) => change(() => setF({ ...f, role: v }))} counts={(o) => count((e) => e.role === o)} />

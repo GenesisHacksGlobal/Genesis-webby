@@ -425,6 +425,7 @@ export function CallSheetDoc() {
             <p className="doc__title display">Call sheet</p>
           </div>
           <table className="doc__table">
+            <caption className="sr-only">Sponsor call sheet: what happens at each hour of the event, and what you get</caption>
             <thead>
               <tr>
                 <th scope="col" className="mono">Time</th>
@@ -503,7 +504,7 @@ export function Lineup() {
       <div className="lineup__stage">
         <canvas className="lineup__gl" data-photo={room.src} data-crop={ROOM.crop.join(',')} aria-hidden="true" />
         {/* Without WebGL: the same crowd as an engraved plate. */}
-        <img className="lineup__still" src="/story/dsc09998.png" alt="" loading="lazy" />
+        <img className="lineup__still" src="/story/dsc09998.webp" alt="" loading="lazy" />
         <div className="lineup__hud">
           <div className="lineup__mast mono">
             <span>{kicker(CHAPTER.lineup)}</span>
@@ -629,7 +630,7 @@ export function Admit() {
             <div className="ticket__main">
               <Guilloche />
               <div className="ticket__vignette">
-                <img src="/story/dsc09267.png" alt={photo('dsc09267').alt} loading="lazy" width={1600} height={1066} />
+                <img src="/story/dsc09267.webp" alt={photo('dsc09267').alt} loading="lazy" width={900} height={600} />
               </div>
               <div className="ticket__body">
                 <p className="ticket__series mono">Hackers Occupied · {DELHI.where}</p>

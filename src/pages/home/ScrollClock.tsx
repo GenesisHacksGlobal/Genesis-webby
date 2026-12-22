@@ -99,7 +99,7 @@ export function ScrollClock() {
   }
 
   return (
-    <aside ref={ref} className={`clock ${hidden ? 'is-hidden' : ''}`} aria-label="Story clock and chapters">
+    <aside ref={ref} className={`clock ${hidden ? 'is-hidden' : ''}`} inert={hidden} aria-label="Story clock and chapters">
       <span className="clock__rail" aria-hidden="true">
         <span ref={bar} className="clock__fill" />
       </span>
