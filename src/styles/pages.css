@@ -44,6 +44,8 @@
 @media (hover: hover) and (pointer: fine) { .person__chip { opacity: 0; } }
 
 /* partner + forms */
+/* The site's section padding meets itself at every join. Here that left up to 420 px of blank page between sections (most of it above the form), so this page closes the joins to about 220 px. */
+.page-partner .section { padding-block: clamp(5rem, 7.5vw, 6.75rem); }
 .spec { display: grid; grid-template-columns: 1fr 1fr; gap: 3rem var(--col-gap); align-items: end; }
 .spec__head { display: flex; flex-direction: column; gap: 1.25rem; }
 .spec__title { font-size: var(--step-5); }
