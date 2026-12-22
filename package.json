@@ -9,9 +9,11 @@
     "preview": "vite preview",
     "typecheck": "tsc -b",
     "events": "node scripts/import-events.mjs",
+    "certificates": "node scripts/certificates.mjs",
     "prebuild": "node scripts/import-events.mjs",
     "postbuild": "node scripts/prerender.mjs",
-    "test:browsers": "playwright test"
+    "test:browsers": "playwright test",
+    "test:certificates": "node --test tests/certificates.test.mjs"
   },
   "dependencies": {
     "@fontsource-variable/bricolage-grotesque": "^5.2.0",

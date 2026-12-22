@@ -7,9 +7,9 @@
  * checks a table (`check`); api/_lib/certificates.js holds the format and crypto they share.
  *
  * Table formats (details in api/_lib/certificates.js):
- *   legacy     unkeyed SHA-256 ids and names in clear. Read as before.
- *   version 2  keyed ids and sealed names. Needs CERT_LOOKUP_KEY in the environment. Without a
- *              usable key every lookup answers 503 { ok: false, error: "not_configured" }, and
+ *   legacy     unkeyed. Still read, until the table is converted with `rekey`.
+ *   version 2  keyed ids and sealed names. Needs CERT_LOOKUP_KEY in the environment. Without the
+ *              right key every lookup answers 503 { ok: false, error: "not_configured" }, and
  *              the reason is logged once per instance (never the key).
  *
  * Privacy (audit D11): a wrong pair and a malformed pair get the same
@@ -159,8 +159,6 @@ function createHandler({ events = EVENTS, log = console } = {}) {
     prepared.set(slug, { table, rawKey, state });
     if (state.mode === "off") {
       log.error(`[certificate] ${slug}: ${state.message}. Lookups answer 503 not_configured until this is fixed.`);
-    } else if (state.mode === "v2" && state.opened < state.total) {
-      log.error(`[certificate] ${slug}: ${state.total - state.opened} of ${state.total} names do not open with CERT_LOOKUP_KEY; those lookups answer not_verified.`);
     }
     return state;
   }
@@ -197,15 +195,15 @@ function createHandler({ events = EVENTS, log = console } = {}) {
       return;
     }
 
-    const slug = String(payload.event || "");
+    const slug = typeof payload.event === "string" ? payload.event : "";
     const loadEvent = Object.prototype.hasOwnProperty.call(events, slug) ? events[slug] : null;
     if (!loadEvent) {
       json(req, res, 404, { ok: false, error: "unknown_event" });
       return;
     }
 
-    // A version 2 table without a usable key cannot answer anyone. Say so before counting the
-    // attempt, so a misconfigured server does not use up people's tries. The answer does not
+    // A version 2 table without the right key cannot answer anyone. Say so before the per-email
+    // and shared limits, so a setup problem does not use up people's tries. The answer does not
     // depend on what was sent, so it reveals nothing about who attended.
     const table = loadEvent();
     const state = stateFor(slug, table);

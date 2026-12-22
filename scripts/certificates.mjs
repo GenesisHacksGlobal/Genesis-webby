@@ -2,20 +2,23 @@
 /**
  * Certificate lookup tables (api/_data/<event>.json): build, convert and check them.
  *
- *   npm run certificates -- rekey <legacy.json> <out.json>      legacy (unkeyed) table to version 2
- *   npm run certificates -- build <participants.csv> <out.json> participant CSV to version 2
- *   npm run certificates -- check <table.json>                  format and counts only
+ *   npm run certificates -- rekey <legacy.json> <out.json>       legacy (unkeyed) table to version 2
+ *   npm run certificates -- build <participants.csv> <out.json>  participant CSV to version 2
+ *   npm run certificates -- check <table.json>                   format and counts only
  *
- * The key comes from CERT_LOOKUP_KEY in the environment, never from an argument, so it stays out
- * of shell history and process lists. Generate one with `openssl rand -base64 32`, and set the
- * same value in Vercel (Production and Preview). The format and the crypto live in
- * api/_lib/certificates.js, shared with the API and the tests.
+ * The key comes from CERT_LOOKUP_KEY in the environment, never from an argument. .env.example says
+ * how to make one and where to set it. To keep it out of your shell history, paste it into
  *
- * The CSV needs email, phone and name columns ("Participant Name" also works). Raw participant
- * data must stay outside this repository: `build` refuses a CSV inside it, except the synthetic
- * fixtures under tests/fixtures/.
+ *   read -rs CERT_LOOKUP_KEY && export CERT_LOOKUP_KEY
+ *
+ * To convert a table in place, give `rekey` the same path twice, then run `check` on it.
+ *
+ * The CSV needs email, phone and name columns ("Participant Name" also works), saved as UTF-8.
+ * Raw participant data must stay outside this repository: `build` refuses a CSV inside it, except
+ * the synthetic fixtures under tests/fixtures/.
  *
  * Nothing here prints a name, email, phone or id. Warnings give CSV line numbers and counts.
+ * The table format and the crypto live in api/_lib/certificates.js, shared with the API and tests.
  */
 
 import { createRequire } from 'node:module'
@@ -34,9 +37,9 @@ export const USAGE = `Usage:
   node scripts/certificates.mjs build <participants.csv> <out.json>
   node scripts/certificates.mjs check <table.json>
 
-rekey  converts a legacy table (unkeyed SHA-256 ids, names in clear) to version 2.
+rekey  converts a legacy (unkeyed) table to version 2. The two paths may be the same.
 build  makes a version 2 table from a CSV with email, phone and name columns.
-check  validates a table and prints counts only.
+check  validates a table and prints counts only. With the key set, it also counts the names that open.
 
 The key is read from the CERT_LOOKUP_KEY environment variable only (base64 or hex, at least
 32 bytes). Generate one with: openssl rand -base64 32`
@@ -140,7 +143,7 @@ export function findColumns(header) {
  * CSV records to { "<version 1 id>": name }, the shape `rekey` reads, with the same rules the
  * legacy table was built with: normalised email and phone, tidied names, and the last row
  * winning when one email and phone pair appears with different names.
- * Returns { byInner, stats, warnings }. Warnings hold line numbers only.
+ * Returns { byInner, rows, warnings }: the row count, and line numbers only for each warning.
  */
 export function peopleFromCsv(records) {
   if (!records.length) throw new CliError('The CSV is empty.')
@@ -148,7 +151,6 @@ export function peopleFromCsv(records) {
   const col = findColumns(header.fields)
   const byInner = {}
   const firstLine = {}
-  const stats = { rows: rows.length, kept: 0, noEmail: 0, noPhone: 0, noName: 0, duplicates: 0, conflicts: 0 }
   const warnings = { noEmail: [], noPhone: [], noName: [], duplicates: [], conflicts: [] }
 
   for (const { line, fields } of rows) {
@@ -156,36 +158,31 @@ export function peopleFromCsv(records) {
     const phone = cert.normPhone(fields[col.phone])
     const name = cert.tidyName(fields[col.name])
     if (!cert.isEmail(email)) {
-      stats.noEmail++
       warnings.noEmail.push(line)
       continue
     }
     if (phone.length !== 10) {
-      stats.noPhone++
       warnings.noPhone.push(line)
       continue
     }
     if (!name) {
-      stats.noName++
       warnings.noName.push(line)
       continue
     }
     const inner = cert.innerHash(email, phone)
     if (inner in byInner) {
+      const seen = `${line} (same email and phone as line ${firstLine[inner]})`
       if (byInner[inner] === name) {
-        stats.duplicates++
-        warnings.duplicates.push(`${line} (repeats line ${firstLine[inner]})`)
+        warnings.duplicates.push(seen)
         continue
       }
-      stats.conflicts++
-      warnings.conflicts.push(`${line} (same email and phone as line ${firstLine[inner]})`)
+      warnings.conflicts.push(seen)
     } else {
       firstLine[inner] = line
     }
     byInner[inner] = name
   }
-  stats.kept = Object.keys(byInner).length
-  return { byInner, stats, warnings }
+  return { byInner, rows: rows.length, warnings }
 }
 
 /* ─── Files ───────────────────────────────────────────────────────────── */
@@ -211,17 +208,40 @@ export function allowedCsvPath(file) {
   )
 }
 
-function readJson(file) {
-  let text
+function readBytes(file) {
   try {
-    text = readFileSync(file, 'utf8')
+    return readFileSync(file)
   } catch {
     throw new CliError(`Cannot read ${file}.`)
   }
+}
+
+function readJson(file) {
   try {
-    return JSON.parse(text)
-  } catch {
+    return JSON.parse(readBytes(file).toString('utf8'))
+  } catch (err) {
+    if (err instanceof CliError) throw err
+    // JSON.parse quotes the text it stopped at, so its message is not passed on.
     throw new CliError(`${file} is not valid JSON.`)
+  }
+}
+
+/** Strict UTF-8, so a file saved in another encoding cannot put garbled names on certificates. */
+function readCsv(file) {
+  const bytes = readBytes(file)
+  try {
+    return new TextDecoder('utf-8', { fatal: true }).decode(bytes)
+  } catch {
+    throw new CliError(`${file} is not UTF-8. Export it again as "CSV UTF-8".`)
+  }
+}
+
+/** The real path, or the resolved one when nothing is there yet. */
+function realOrResolved(file) {
+  try {
+    return realpathSync(file)
+  } catch {
+    return path.resolve(file)
   }
 }
 
@@ -266,22 +286,24 @@ function rekey([from, to], { env, out }) {
 function build([from, to], { env, out, warn }) {
   const key = keyFromEnv(env)
   const file = allowedCsvPath(from)
-  const { byInner, stats, warnings } = peopleFromCsv(parseCsv(readFileSync(file, 'utf8')))
+  if (realOrResolved(to) === file) throw new CliError('The output path is the CSV itself. Give the table its own path.')
+  const { byInner, rows, warnings } = peopleFromCsv(parseCsv(readCsv(file)))
 
-  const report = (list, what) => {
-    if (!list.length) return
-    const shown = list.slice(0, 20).join(', ')
-    warn(`Warning: ${list.length} ${what}: line ${shown}${list.length > 20 ? `, and ${list.length - 20} more` : ''}.`)
+  const report = (lines, what) => {
+    if (!lines.length) return
+    const more = lines.length > 20 ? `, and ${lines.length - 20} more` : ''
+    warn(`Warning: ${lines.length} ${lines.length === 1 ? 'row' : 'rows'} ${what}: line ${lines.slice(0, 20).join(', ')}${more}.`)
   }
-  report(warnings.noEmail, 'rows without a valid email, skipped')
-  report(warnings.noPhone, 'rows without a 10-digit phone number, skipped')
-  report(warnings.noName, 'rows without a name, skipped')
-  report(warnings.duplicates, 'duplicate rows, skipped')
-  report(warnings.conflicts, 'rows with a different name for an email and phone already seen; the later name is kept')
-  if (!stats.kept) throw new CliError('No usable rows: nothing written.')
+  report(warnings.noEmail, 'skipped, no valid email')
+  report(warnings.noPhone, 'skipped, no 10-digit phone number')
+  report(warnings.noName, 'skipped, no name')
+  report(warnings.duplicates, 'skipped, already listed')
+  report(warnings.conflicts, 'with a different name for an email and phone already listed (the later name is kept)')
+  const kept = Object.keys(byInner).length
+  if (!kept) throw new CliError('No usable rows, so nothing was written.')
 
   writeJson(to, cert.sealTable(byInner, key))
-  out(`Read ${stats.rows} rows. Wrote a version 2 table with ${stats.kept} entries to ${to}.`)
+  out(`Read ${rows} rows. Wrote a version 2 table with ${kept} entries to ${to}.`)
 }
 
 function check([file], { env, out }) {
@@ -292,7 +314,7 @@ function check([file], { env, out }) {
   if (info.badNames) problems.push(info.format === 'legacy' ? `${info.badNames} empty or non-text names` : `${info.badNames} malformed sealed names`)
 
   if (info.format === 'legacy') {
-    out('Format: legacy (unkeyed SHA-256 ids, names in clear). Convert it with `rekey`.')
+    out('Format: legacy (unkeyed). Convert it with `rekey`.')
     out(`Entries: ${info.entries}`)
   } else {
     out('Format: version 2 (keyed ids, sealed names)')
@@ -300,10 +322,11 @@ function check([file], { env, out }) {
     if (info.key === 'not set') out('CERT_LOOKUP_KEY is not set, so the names were not opened.')
     else if (info.key === 'ok') {
       out(`Names opened with CERT_LOOKUP_KEY: ${info.opened} of ${info.entries}`)
-      if (info.opened < info.entries) problems.push(`${info.entries - info.opened} names do not open with this key`)
+      if (info.entries && !info.opened) problems.push('no name opens with this key, so it is not the key the table was made with')
+      else if (info.opened < info.entries) problems.push(`${info.entries - info.opened} of the names do not open`)
     } else problems.push(cert.parseKey(env.CERT_LOOKUP_KEY).message)
   }
-  if (problems.length) throw new CliError(`Problems: ${problems.join('; ')}.`)
+  if (problems.length) throw new CliError(`${problems.join('; ')}.`)
 }
 
 const COMMANDS = { rekey: [rekey, 2], build: [build, 2], check: [check, 1] }

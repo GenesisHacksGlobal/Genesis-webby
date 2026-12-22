@@ -14,8 +14,8 @@
  *     nameKey    = HMAC-SHA256(key, "name:v2")                     32 raw bytes
  *     sealedName = base64url(iv[12] ‖ ciphertext ‖ tag[16]), AES-256-GCM under nameKey with a
  *                  random IV and AAD = the lookupId (its hex text, as UTF-8 bytes)
- *     Without the key nobody can test guesses against the ids or read the names. The id is
- *     derived from the version 1 id, so a legacy table converts without the raw CSV.
+ *     Both the ids and the names depend on the key. The id is derived from the version 1 id,
+ *     so a legacy table converts without the raw CSV.
  *
  * The key is CERT_LOOKUP_KEY: base64 (standard or URL-safe) or hex, at least 32 bytes decoded.
  * Nothing in this module logs, and no message it returns contains a key, name, email or phone.
@@ -37,10 +37,12 @@ const isPlainObject = (v) => v !== null && typeof v === "object" && !Array.isArr
 
 /* ─── Normalisation (the legacy table was built with exactly these) ─────── */
 
+/** Text and numbers as text; anything else a request may carry (null, a list, an object) as "". */
+const text = (v) => (typeof v === "string" || typeof v === "number" ? String(v) : "");
 /** Trimmed and lowercased. */
-const normEmail = (v) => String(v || "").trim().toLowerCase();
+const normEmail = (v) => text(v).trim().toLowerCase();
 /** Digits only, last 10: "+91 98765-43210", "09876543210" and "9876543210" are the same. */
-const normPhone = (v) => String(v || "").replace(/\D/g, "").slice(-10);
+const normPhone = (v) => text(v).replace(/\D/g, "").slice(-10);
 
 /** A plausible email address, once normalised. */
 const isEmail = (email) => EMAIL_RE.test(normEmail(email));
@@ -57,7 +59,7 @@ function innerHash(email, phone) {
 
 /** How names were tidied when the table was built: "TEST PERSON" becomes "Test Person"; mixed-case words are kept. */
 function tidyName(name) {
-  return String(name == null ? "" : name)
+  return text(name)
     .trim()
     .replace(/\s+/g, " ")
     .split(" ")
@@ -75,9 +77,9 @@ const KEY_PROBLEMS = {
 };
 
 /** Hex when the text is only hex digit pairs; otherwise canonical base64 or base64url; else null. */
-function decodeKey(text) {
-  if (/^(?:[0-9a-fA-F]{2})+$/.test(text)) return Buffer.from(text, "hex");
-  const b64 = text.replace(/-/g, "+").replace(/_/g, "/").replace(/=+$/, "");
+function decodeKey(value) {
+  if (/^(?:[0-9a-fA-F]{2})+$/.test(value)) return Buffer.from(value, "hex");
+  const b64 = value.replace(/-/g, "+").replace(/_/g, "/").replace(/=+$/, "");
   if (!/^[A-Za-z0-9+/]+$/.test(b64) || b64.length % 4 === 1) return null;
   const buf = Buffer.from(b64, "base64");
   // Node's decoder skips what it cannot read; re-encoding must give the same text back.
@@ -89,10 +91,10 @@ function decodeKey(text) {
  * { ok: false, problem, message }, where problem is missing, malformed, short or weak.
  */
 function parseKey(raw) {
-  const text = String(raw == null ? "" : raw).trim();
+  const value = text(raw).trim();
   const fail = (problem) => ({ ok: false, problem, message: KEY_PROBLEMS[problem] });
-  if (!text) return fail("missing");
-  const key = decodeKey(text);
+  if (!value) return fail("missing");
+  const key = decodeKey(value);
   if (!key) return fail("malformed");
   if (key.length < MIN_KEY_BYTES) return fail("short");
   if (key.every((b) => b === key[0])) return fail("weak");
@@ -200,9 +202,8 @@ function inspectTable(table, rawKey) {
     if (!ok) badNames += 1;
   }
   const result = { format, entries: ids.length, badIds, badNames, key: "not set", opened: null };
-  if (rawKey == null || String(rawKey).trim() === "") return result;
   const parsed = parseKey(rawKey);
-  if (!parsed.ok) return { ...result, key: parsed.problem };
+  if (!parsed.ok) return parsed.problem === "missing" ? result : { ...result, key: parsed.problem };
   const nameKey = deriveNameKey(parsed.key);
   result.key = "ok";
   result.opened = ids.filter((id) => openName(nameKey, id, table.entries[id]) !== null).length;
@@ -212,9 +213,11 @@ function inspectTable(table, rawKey) {
 /**
  * Decides, once per table and key, how lookups work:
  *   { mode: "legacy" }
- *   { mode: "v2", key, nameKey, total, opened }
- *   { mode: "off", problem, message }   no usable key for a version 2 table, a key that opens
- *                                        none of its names, or a table this code cannot read
+ *   { mode: "v2", key, nameKey }
+ *   { mode: "off", problem, message }   lookups cannot work until someone fixes the setup:
+ *     missing, malformed, short, weak     no usable key for a version 2 table
+ *     mismatch                            a valid key that opens none of the table's names
+ *     table                               a table in neither format
  * Lookups against "off" answer not_configured. Messages never contain the key.
  */
 function prepareTable(table, rawKey) {
@@ -224,16 +227,13 @@ function prepareTable(table, rawKey) {
   const parsed = parseKey(rawKey);
   if (!parsed.ok) return { mode: "off", problem: parsed.problem, message: parsed.message };
   const nameKey = deriveNameKey(parsed.key);
+  // With another table's key every lookup would miss, and every participant would be told to
+  // check their details. Tell that apart from a real miss. The right key stops at the first name.
   const ids = Object.keys(table.entries);
-  const opened = ids.filter((id) => openName(nameKey, id, table.entries[id]) !== null).length;
-  if (ids.length && !opened) {
-    return {
-      mode: "off",
-      problem: "mismatch",
-      message: `CERT_LOOKUP_KEY opens none of the table's ${ids.length} names: the key and the table do not match, or the table is damaged`,
-    };
+  if (ids.length && !ids.some((id) => openName(nameKey, id, table.entries[id]) !== null)) {
+    return { mode: "off", problem: "mismatch", message: "CERT_LOOKUP_KEY opens none of the table's names; it is not the key the table was made with" };
   }
-  return { mode: "v2", key: parsed.key, nameKey, total: ids.length, opened };
+  return { mode: "v2", key: parsed.key, nameKey };
 }
 
 /**
