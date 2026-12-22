@@ -62,8 +62,6 @@ for (const path of KINDS) {
     await visit(page, path, { stages: STAGES })
     await page.keyboard.press('End')
     await stopped(page)
-    const left = await page.evaluate(() => document.documentElement.scrollHeight - innerHeight - scrollY)
-    console.log(path, 'left', left, await page.evaluate(() => scrollY))
     expect.soft(await page.evaluate(() => window.suite.skipped()), 'unfinished above the screen').toEqual([])
     expect.soft(await eventually(page, 'hidden'), 'text left hidden').toEqual([])
     expect.soft(await eventually(page, 'masked'), 'lines left cut off by their mask').toEqual([])

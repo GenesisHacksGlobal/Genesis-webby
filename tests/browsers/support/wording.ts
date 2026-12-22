@@ -2,7 +2,7 @@
 import { DELHI, EVENT_HOURS, EVENTS, LINEUP } from '../../../src/data/site'
 
 /** One spelling for everything a page can print: lower case, plain dashes and quotes, single spaces. */
-const plain = (s: string) =>
+export const plain = (s: string) =>
   s
     .replace(/[\u2010-\u2015\u2212]/g, '-')
     .replace(/[\u2018\u2019]/g, "'")
@@ -44,7 +44,7 @@ const PHRASES = REMOVED.map(([phrase, why]) => ({ phrase, why, re: pattern(phras
  * is not announced yet: PLAYWRIGHT_BANNED="first name|second name". A match is reported by its
  * position in the list, never by the name.
  */
-const PRIVATE = (process.env.PLAYWRIGHT_BANNED ?? '').split('|').filter((s) => s.trim()).map(pattern)
+export const PRIVATE = (process.env.PLAYWRIGHT_BANNED ?? '').split('|').filter((s) => s.trim()).map(pattern)
 
 const [monthName, year] = plain(DELHI.month).split(' ')
 const month = new Date(`1 ${DELHI.month}`).getMonth() + 1
