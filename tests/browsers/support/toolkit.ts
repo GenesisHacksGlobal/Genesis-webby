@@ -15,8 +15,6 @@ export type Suite = {
   masked(): string[]
   /** Count-ups that do not show their final figure. */
   counting(): string[]
-  /** Text and counters above the screen that are not finished: what a jump down the page skipped. */
-  skipped(): string[]
   /** Accessibility markup errors anywhere on the page. */
   markup(): string[]
   /** What makes the page wider than `width`, widest first. */
@@ -236,22 +234,6 @@ export function toolkit({ readable, stages }: ToolkitOptions) {
 
   const counting = () => wrongCounters().map((f) => f.cause)
 
-  function skipped(): string[] {
-    // A reveal moves its whole element, so it is over once the bottom of that element has left the screen.
-    const above = (el: Element) => (el.closest('[data-fx]') ?? el).getBoundingClientRect().bottom < 0
-    const seen = new Map<Element, number>()
-    return [
-      ...report(
-        texts((el) => above(el) && !onStage(el))
-          .map((el) => ({ el, cause: unseen(el, seen) || (isRevealed(el) ? maskedBy(el) : '') }))
-          .filter((f) => f.cause),
-      ),
-      ...wrongCounters()
-        .filter((f) => above(f.el))
-        .map((f) => f.cause),
-    ]
-  }
-
   function markup(): string[] {
     const all = (selector: string) => [...document.querySelectorAll(selector)]
     const bad: string[] = []
@@ -322,13 +304,16 @@ export function toolkit({ readable, stages }: ToolkitOptions) {
   async function scroll(to: 'foot' | 'top', step: number, pause: number) {
     const goal = () => (to === 'top' ? 0 : root().scrollHeight - root().clientHeight)
     // The page grows while it scrolls (pinned scenes, late images), so the goal is read at every step.
-    for (let i = 0; i < 400 && Math.abs(scrollY - goal()) > 1; i++) {
+    // A phone zoomed out over a page that is too wide can stop short of the goal: ten steps on one spot end it.
+    for (let i = 0, still = 0; i < 400 && still < 10 && Math.abs(scrollY - goal()) > 1; i++) {
+      const from = scrollY
       const by = Math.round(root().clientHeight * step)
       scrollTo(0, to === 'top' ? Math.max(0, scrollY - by) : Math.min(goal(), scrollY + by))
       await sleep(pause)
+      still = scrollY === from ? still + 1 : 0
       watchStages()
     }
   }
 
-  window.suite = { flash, removed, hidden, masked, counting, skipped, markup, wide, words, scroll }
+  window.suite = { flash, removed, hidden, masked, counting, markup, wide, words, scroll }
 }

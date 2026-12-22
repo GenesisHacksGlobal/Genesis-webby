@@ -104,7 +104,7 @@ export async function photos(page: Page) {
  * Runs an in-page check until it finds nothing, for up to `patience` ms, and returns its last result.
  * Reveals run for up to about 1.4 s and counters for 2.2 s, so what is left after 4 s is left for good.
  */
-export async function eventually(page: Page, check: 'removed' | 'hidden' | 'masked' | 'counting' | 'skipped' | 'markup', patience = 4000): Promise<string[]> {
+export async function eventually(page: Page, check: 'removed' | 'hidden' | 'masked' | 'counting' | 'markup', patience = 4000): Promise<string[]> {
   const until = Date.now() + patience
   for (;;) {
     const found = await page.evaluate((name) => window.suite[name](), check)

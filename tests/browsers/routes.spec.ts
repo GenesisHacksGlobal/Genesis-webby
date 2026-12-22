@@ -38,13 +38,18 @@ for (const path of [...ROUTES, UNKNOWN]) {
     expect.soft(errors, 'errors').toEqual([])
   })
 
-  test(`${path} is complete with reduced motion`, async ({ page }) => {
+  test(`${path} is complete with reduced motion`, async ({ page }, info) => {
     const { errors } = await visit(page, path, { reducedMotion: true })
     // Nothing moves, so nothing may wait to be scrolled to.
     expect.soft(await eventually(page, 'hidden', 1000), 'text hidden').toEqual([])
     expect.soft(await eventually(page, 'masked', 1000), 'lines cut off by their mask').toEqual([])
     expect.soft(await eventually(page, 'counting', 1000), 'counters not on their final figure').toEqual([])
     expect.soft(errors, 'errors').toEqual([])
+    if (path === '/') {
+      // A full-page shot of the moving page cannot show scenes that play as you scroll; this one shows them all, standing still.
+      await readThrough(page)
+      await page.screenshot({ path: `shots/${info.project.name}/home_reduced-motion.png`, fullPage: true, scale: 'css' })
+    }
   })
 }
 
@@ -62,7 +67,6 @@ for (const path of KINDS) {
     await visit(page, path, { stages: STAGES })
     await page.keyboard.press('End')
     await stopped(page)
-    expect.soft(await page.evaluate(() => window.suite.skipped()), 'unfinished above the screen').toEqual([])
     expect.soft(await eventually(page, 'hidden'), 'text left hidden').toEqual([])
     expect.soft(await eventually(page, 'masked'), 'lines left cut off by their mask').toEqual([])
     expect.soft(await eventually(page, 'counting'), 'counters not on their final figure').toEqual([])

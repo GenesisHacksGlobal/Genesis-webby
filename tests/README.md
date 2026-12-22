@@ -69,7 +69,9 @@ The routes come from `allPaths()` in `src/data/routes.ts`, plus one unknown addr
 | `alt` on every image, no `aria-label` without a role, `<li>` in every list, a caption on every table, no skipped heading level, no controls the Tab key reaches while nobody can see them | Screen readers and keyboards | 15 |
 | No script errors, console errors or files that fail to load | The audit's own script. There is no list of allowed errors | 25 |
 
-Screenshots of every page go to `shots/<project>/<route>.png`.
+Screenshots of every page go to `shots/<project>/<route>.png`. In `home.png` some scenes are blank, because they play only while you scroll; `home_reduced-motion.png` shows them all.
+
+The width is compared with the width of the device, not with `innerWidth`: a phone browser zooms out to fit a page that is too wide, and `innerWidth` grows with it.
 
 The home page has scenes that scrolling plays and rewinds. They are listed in `STAGES` in `support/visit.ts`. Their text may be faint when it is not its turn, but it must have been readable at some point while on screen, and may never be `visibility: hidden`.
 
