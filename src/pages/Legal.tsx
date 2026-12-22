@@ -1,13 +1,38 @@
-import { useRef } from 'react'
+import { Fragment, useRef } from 'react'
 import { Link } from 'react-router-dom'
 import { Page } from '../components/layout/Page'
 import { PageHero } from '../components/layout/PageHero'
 import { ContactLines } from '../components/ui/Bits'
 import { useFx } from '../lib/fx'
 import legal from '../data/legal.json'
+import { CONTACT_TOKENS, fillTokens } from '../data/tokens'
+
+/**
+ * Who runs the site. The address, the Grievance Officer's name and the court city are null in
+ * legal.json until the owner supplies them; each appears on both pages once it is filled in.
+ */
+type Operator = { name: string; tradingAs: string; form: string; address: string | null; grievanceOfficer: string | null; courtCity: string | null }
+const operator: Operator = legal.operator
 
 type Part = string | { text: string; href: string }
-type Block = { t: 'p'; parts: Part[] } | { t: 'ul'; items: Part[][] } | { t: 'h4'; text: string } | { t: 'table'; caption: string | null; rows: string[][] }
+/** A paragraph can name a detail it `needs`: it is left out while that detail is null. */
+type Block =
+  | { t: 'p'; needs?: keyof Operator; parts: Part[] }
+  | { t: 'ul'; items: Part[][] }
+  | { t: 'h4'; text: string }
+  | { t: 'table'; caption: string; rows: string[][] }
+
+/** The two pages, with contact and operator details filled in from data. */
+const DOCS = fillTokens(
+  { privacy: legal.privacy, terms: legal.terms },
+  {
+    ...CONTACT_TOKENS,
+    operator: `${operator.name}, ${operator.form}, trading as ${operator.tradingAs}`,
+    address: operator.address ?? '',
+    grievanceOfficer: [operator.grievanceOfficer, 'Grievance Officer', operator.tradingAs].filter(Boolean).join(', '),
+    courts: operator.courtCity ? `the courts at ${operator.courtCity}` : 'the courts in India',
+  },
+)
 
 function Parts({ parts }: { parts: Part[] }) {
   return (
@@ -28,10 +53,24 @@ function Parts({ parts }: { parts: Part[] }) {
   )
 }
 
+/** Table text. A path such as /certificates/hackers-occupied-pune may wrap before its second slash, so the tables fit a phone. */
+function Cell({ text }: { text: string }) {
+  return (
+    <>
+      {text.split(/(?=\/)/).map((part, i) => (
+        <Fragment key={i}>
+          {i > 1 && <wbr />}
+          {part}
+        </Fragment>
+      ))}
+    </>
+  )
+}
+
 export default function Legal({ kind }: { kind: 'privacy' | 'terms' }) {
   const ref = useRef<HTMLDivElement>(null)
   useFx(ref, undefined, [kind])
-  const doc = legal[kind]
+  const doc = DOCS[kind]
   return (
     <Page>
       <div ref={ref} key={kind}>
@@ -58,15 +97,16 @@ export default function Legal({ kind }: { kind: 'privacy' | 'terms' }) {
                 <section key={s.id} id={s.id} className="legal__sec">
                   <h2 className="display"><span className="mono faint">{String(i + 1).padStart(2, '0')}</span>{s.title}</h2>
                   {(s.blocks as Block[]).map((b, j) => {
+                    if (b.t === 'p' && b.needs && !operator[b.needs]) return null
                     if (b.t === 'h4') return <h3 key={j}>{b.text}</h3>
                     if (b.t === 'ul') return <ul key={j}>{b.items.map((it, k) => <li key={k}><Parts parts={it} /></li>)}</ul>
                     if (b.t === 'table')
                       return (
                         <div key={j} className="legal__table" data-lenis-prevent>
                           <table>
-                            {b.caption && <caption className="mono">{b.caption}</caption>}
+                            <caption className="mono">{b.caption}</caption>
                             <thead><tr>{b.rows[0].map((c) => <th key={c} scope="col">{c}</th>)}</tr></thead>
-                            <tbody>{b.rows.slice(1).map((r, k) => <tr key={k}>{r.map((c, m) => <td key={m}>{c}</td>)}</tr>)}</tbody>
+                            <tbody>{b.rows.slice(1).map((r, k) => <tr key={k}>{r.map((c, m) => <td key={m}><Cell text={c} /></td>)}</tr>)}</tbody>
                           </table>
                         </div>
                       )

@@ -278,6 +278,12 @@
 .legal__table th, .legal__table td { text-align: left; vertical-align: top; padding: 0.75rem 1rem 0.75rem 0; border-top: 1px solid var(--line); }
 .legal__table th { font-family: var(--font-mono); font-size: 0.72rem; text-transform: uppercase; font-weight: 500; }
 @media (max-width: 860px) { .legal { grid-template-columns: minmax(0, 1fr); } .legal__side { position: static; max-height: none; } }
+@media (max-width: 640px) {
+  .legal__table table { table-layout: fixed; font-size: 0.85rem; }
+  .legal__table th, .legal__table td { padding-right: 0.75rem; overflow-wrap: anywhere; }
+  .legal__table th { width: 40%; }
+  .legal__table th:first-child, .legal__table th:last-child { width: 30%; }
+}
 .formsec__side .contact-lines__big { font-size: clamp(1.15rem, 1.9vw, 1.7rem); overflow-wrap: normal; }
 
 .arow .tag { justify-self: start; }

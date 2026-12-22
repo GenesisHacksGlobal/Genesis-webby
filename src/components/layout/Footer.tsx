@@ -62,7 +62,9 @@ export function Footer() {
       { yPercent: 100 },
       { yPercent: 0, ease: 'none', stagger: 0.06, scrollTrigger: { trigger: root.querySelector('.ftr__mark'), start: 'top bottom', end: 'bottom bottom', scrub: 0.6 } },
     )
-    gsap.fromTo(root.querySelector('.ftr__inner'), { yPercent: -18 }, { yPercent: 0, ease: 'none', scrollTrigger: { trigger: root, start: 'top bottom', end: 'top 30%', scrub: true } })
+    // Slides out from behind the page by no more than its own top padding, so the heading is never cut.
+    const inner = root.querySelector<HTMLElement>('.ftr__inner')!
+    gsap.fromTo(inner, { y: () => -parseFloat(getComputedStyle(inner).paddingTop) }, { y: 0, ease: 'none', scrollTrigger: { trigger: root, start: 'top bottom', end: 'top 30%', scrub: true, invalidateOnRefresh: true } })
   })
 
   // Reflects the OS setting too, live.
