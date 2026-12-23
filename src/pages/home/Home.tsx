@@ -1,9 +1,13 @@
-import { useRef } from 'react'
+// Home-only styles: first, so the co-located files imported below load after them.
+import '../../styles/home.css'
+import '../../styles/print.css'
+import { useRef, type CSSProperties } from 'react'
 import { Page } from '../../components/layout/Page'
 import { Button } from '../../components/ui/Button'
 import { Chars } from '../../components/ui/Chars'
 import { useFx } from '../../lib/fx'
-import { DELHI } from '../../data/site'
+import { DELHI, EVENT_HOURS, HEADLINE, wallTime } from '../../data/site'
+import { CHAPTER, namedStamp } from './chapters'
 import { setupHome } from './homeFx'
 import { setupBack } from './backFx'
 import { Admit, CallSheetDoc, Credits, Edition, Lineup, Plates, Tally } from './Back'
@@ -15,12 +19,17 @@ import { MAP_R, VIEWS } from './angleViews'
 /**
  * The manifesto is hidden in a WebGL sculpture of loose engraving strokes (angleScene.ts): each of
  * the three words reads from one camera angle only, and scrolling flies the camera to each angle.
+ * Each word lands on a caption that shows it rather than repeats it (the audit's copy table).
  */
 const WORDS = [
-  { word: 'Unorthodox.', cap: 'Hackathons in rooms nobody expected.' },
-  { word: 'Daring.', cap: 'We say the number out loud. Then we show up.' },
-  { word: 'Fast.', cap: '36 hours. Not 36 weeks.' },
+  { word: 'Unorthodox.', cap: 'A Google office. An IIT lab. A lecture hall at 3 a.m.' },
+  { word: 'Daring.', cap: 'We publish the target before every event and the headcount after it.' },
+  { word: 'Fast.', cap: 'One weekend from problem statement to working demo.' },
 ]
+
+/** The hero's hour ruler: a mark every three hours from hour zero to the end of the event. */
+const RULER_STEP = 3
+const RULER = Array.from({ length: Math.floor(EVENT_HOURS / RULER_STEP) + 1 }, (_, i) => i * RULER_STEP)
 /** Plan view: world position on the floor → SVG units (sculpture centre at 0,0, front at the bottom). */
 const plan = (az: number, r: number) => {
   const a = (az * Math.PI) / 180
@@ -30,11 +39,12 @@ const plan = (az: number, r: number) => {
 
 function Hero() {
   return (
-    <section className="hero theme-paper" data-theme="paper" data-chapter="Hour zero" data-hour="0" aria-labelledby="hero-title">
-      <div className="hero__hours" aria-hidden="true">
-        {Array.from({ length: 13 }, (_, i) => (
-          <span key={i} className="hero__hour">
-            <i className="mono">{String(i * 3).padStart(2, '0')}</i>
+    <section className="hero theme-paper" data-theme="paper" data-chapter={CHAPTER.hero.name} data-hour={CHAPTER.hero.hour} aria-labelledby="hero-title">
+      {/* The last mark sits on the right edge; --cols is the number of gaps (every other mark on phones). */}
+      <div className="hero__hours" aria-hidden="true" style={{ '--cols': RULER.length - 1, '--cols-sm': Math.ceil((RULER.length - 1) / 2) } as CSSProperties}>
+        {RULER.map((h) => (
+          <span key={h} className="hero__hour">
+            <i className="mono">{String(h).padStart(2, '0')}</i>
           </span>
         ))}
       </div>
@@ -43,7 +53,7 @@ function Hero() {
         <div className="hero__meta mono hero__fade">
           <span>Genesis Hacks · India</span>
           <span>Hackathons, speaker sessions, builder events</span>
-          <span>Sat 09:00 IST</span>
+          <span>{wallTime(CHAPTER.hero.hour)} IST</span>
         </div>
         <h1 id="hero-title" className="hero__title display">
           <span className="hero__line">
@@ -64,11 +74,12 @@ function Hero() {
           </span>
         </h1>
         <div className="hero__foot">
-          <p className="hero__lead lead hero__fade">Hackathons and builder events across India. Fast, unorthodox, in public.</p>
+          <p className="hero__lead lead hero__fade">We put companies in front of India’s student builders at {HEADLINE.eventsLabel} events and counting.</p>
           <div className="hero__actions hero__fade">
             <Button to="/partner">Partner with Genesis</Button>
             <Button to={DELHI.path} variant="ghost">
-              Hackers Occupied Delhi · Jan 2027
+              <span className="hero__series">Hackers Occupied </span>
+              {`${DELHI.name.replace('Hackers Occupied ', '')} · ${DELHI.whenShort}`}
             </Button>
           </div>
           <a href="#three-words" className="hero__hint mono hero__fade">
@@ -87,13 +98,13 @@ function Hero() {
 
 function Manifesto() {
   return (
-    <section id="three-words" className="mani theme-ink" data-theme="ink" data-chapter="Three words" data-hour="0.7" aria-labelledby="mani-title">
+    <section id="three-words" className="mani theme-ink" data-theme="ink" data-chapter={CHAPTER.words.name} data-hour={CHAPTER.words.hour} aria-labelledby="mani-title">
       <canvas className="mani__gl" aria-hidden="true" />
       <div className="mani__hud" aria-hidden="true">
         <div className="mani__top mono">
-          <span>T+00:42 · Three words · Sat 09:42</span>
+          <span>{namedStamp(CHAPTER.words)}</span>
           <span>
-            Viewpoint <b className="mani__vp">—</b> / 03
+            Viewpoint <b className="mani__vp">—</b> / 0{WORDS.length}
           </span>
         </div>
         <p className="mani__intro">
@@ -128,7 +139,7 @@ function Manifesto() {
         </div>
       </div>
       <h2 id="mani-title" className="sr-only">
-        Unorthodox. Daring. Fast.
+        How a Genesis weekend works, from three angles
       </h2>
       <ol className="mani__list">
         {WORDS.map((w, i) => (
@@ -138,6 +149,8 @@ function Manifesto() {
             </span>
             <span className="mani__cap">
               <span className="mono">0{i + 1} — </span>
+              {/* The word is drawn in WebGL (or shown as aria-hidden type), so screen readers get it here. */}
+              <span className="sr-only">{w.word} </span>
               {w.cap}
             </span>
           </li>

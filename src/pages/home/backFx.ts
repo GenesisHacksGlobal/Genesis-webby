@@ -1,7 +1,8 @@
 import { gsap, ScrollTrigger, isFinePointer } from '../../lib/motion'
-import { LINEUP } from '../../data/site'
+import { EVENT_HOURS, HEADLINE, LINEUP } from '../../data/site'
 import type { NamesScene } from './namesScene'
-import { isLite, whenNear } from './homeFx'
+import { isLite } from './homeFx'
+import { onStage, pixelRatio, whenNear } from './stage'
 
 type Cleanup = () => void
 const $ = <T extends Element = HTMLElement>(root: ParentNode, sel: string) => root.querySelector(sel) as T
@@ -9,14 +10,16 @@ const $$ = <T extends Element = HTMLElement>(root: ParentNode, sel: string) => A
 
 /* ------------------------------------------------------------------ 03 tally */
 /**
- * 2,000 hand-drawn tally marks (one per ten builders), drawn stroke by stroke as you scroll.
- * Groups of five: four uprights and a diagonal. The first 35% (women) are drawn in vermilion.
+ * Hand-drawn tally marks, one per ten builders, drawn stroke by stroke as you scroll. Groups of
+ * five: four uprights and a diagonal. The women's share comes first, in vermilion. Both counts are
+ * from HEADLINE.
  */
 function tally(root: HTMLElement, reduced: boolean): Cleanup {
   const canvas = $<HTMLCanvasElement>(root, '.tallyfig__canvas')
   const ctx = canvas.getContext('2d')!
-  const GROUPS = 400
-  const WOMEN = 140
+  const MARKS = Math.round(HEADLINE.participantsFloor / 10)
+  const WOMEN = Math.round(MARKS * (HEADLINE.women / HEADLINE.participants))
+  const GROUPS = Math.ceil(MARKS / 5)
   const css = getComputedStyle(document.documentElement)
   const INK = css.getPropertyValue('--ink').trim() || '#0c0b10'
   const SPOT = css.getPropertyValue('--vermilion').trim() || '#e23b27'
@@ -38,7 +41,7 @@ function tally(root: HTMLElement, reduced: boolean): Cleanup {
     const cols = Math.max(1, Math.floor((w + gap) / (gw + gap)))
     const rows = Math.ceil(GROUPS / cols)
     const h = rows * (gh + gap)
-    const dpr = Math.min(window.devicePixelRatio || 1, 2)
+    const dpr = pixelRatio()
     canvas.width = Math.round(w * dpr)
     canvas.height = Math.round(h * dpr)
     canvas.style.height = `${h}px`
@@ -50,14 +53,14 @@ function tally(root: HTMLElement, reduced: boolean): Cleanup {
       const r = Math.floor(g / cols)
       const ox = c * (gw + gap) + 2
       const oy = r * (gh + gap) + 2
-      const spot = g < WOMEN
       const step = (gw - 4) / 4
       for (let k = 0; k < 4; k++) {
         const x = ox + k * step + (rnd() - 0.5) * 1.4
-        strokes.push({ x0: x + (rnd() - 0.5) * 1.2, y0: oy + rnd() * 2, x1: x + (rnd() - 0.5) * 2.2, y1: oy + gh - rnd() * 2.5, spot })
+        strokes.push({ x0: x + (rnd() - 0.5) * 1.2, y0: oy + rnd() * 2, x1: x + (rnd() - 0.5) * 2.2, y1: oy + gh - rnd() * 2.5, spot: strokes.length < WOMEN })
       }
-      strokes.push({ x0: ox - 2 + rnd() * 1.5, y0: oy + gh * (0.72 + rnd() * 0.1), x1: ox + gw + rnd() * 2, y1: oy + gh * (0.18 + rnd() * 0.12), spot })
+      strokes.push({ x0: ox - 2 + rnd() * 1.5, y0: oy + gh * (0.72 + rnd() * 0.1), x1: ox + gw + rnd() * 2, y1: oy + gh * (0.18 + rnd() * 0.12), spot: strokes.length < WOMEN })
     }
+    strokes.length = MARKS
     draw()
   }
   const draw = () => {
@@ -104,11 +107,11 @@ function ledger(root: HTMLElement, reduced: boolean) {
   const tl = gsap.timeline({ paused: true })
   rows.forEach((r, i) => {
     tl.fromTo($(r, '.ledger__dots'), { scaleX: 0 }, { scaleX: 1, transformOrigin: '0% 50%', duration: 0.5, ease: 'power2.out' }, i * 0.14)
-      .fromTo($(r, 'dd'), { scale: 1.5, autoAlpha: 0, rotate: -4 }, { scale: 1, autoAlpha: 1, rotate: 0, duration: 0.35, ease: 'back.out(3)' }, i * 0.14 + 0.38)
+      .fromTo($(r, 'dd'), { scale: 1.5, opacity: 0, rotate: -4 }, { scale: 1, opacity: 1, rotate: 0, duration: 0.35, ease: 'back.out(3)' }, i * 0.14 + 0.38)
   })
   ScrollTrigger.create({ trigger: $(root, '.ledger'), start: 'top 82%', once: true, onEnter: () => tl.play() })
   gsap.from($$(root, '.where__list li'), {
-    autoAlpha: 0,
+    opacity: 0,
     x: -14,
     duration: 0.5,
     stagger: 0.035,
@@ -138,11 +141,11 @@ function plates(root: HTMLElement, reduced: boolean): Cleanup | void {
   // Each plate: the double frame is ruled, the plan is drawn, and the stamp lands with a thunk.
   const plateIn = (card: HTMLElement, st: ScrollTrigger.Vars) => {
     const paths = prep(card)
-    const tl = gsap.timeline({ scrollTrigger: { ...st, toggleActions: 'play none none reverse' } })
+    const tl = gsap.timeline({ scrollTrigger: { ...st, once: true } })
     tl.fromTo(card.querySelector('.plate__frame'), { clipPath: 'inset(0% 100% 0% 0%)' }, { clipPath: 'inset(0% 0% 0% 0%)', duration: 0.7, ease: 'power3.inOut' })
     if (paths.length) tl.to(paths, { strokeDashoffset: 0, duration: 1.3, stagger: 0.012, ease: 'power2.inOut' }, 0.35)
     const stamp = card.querySelector('.stamp')
-    if (stamp) tl.fromTo(stamp, { scale: 2.4, autoAlpha: 0, rotate: 8 }, { scale: 1, autoAlpha: 0.92, rotate: -9, duration: 0.32, ease: 'power4.in' }, 1.1).to(card, { x: '+=3', duration: 0.05, yoyo: true, repeat: 3 }, 1.42)
+    if (stamp) tl.fromTo(stamp, { scale: 2.4, opacity: 0, rotate: 8 }, { scale: 1, opacity: 0.92, rotate: -9, duration: 0.32, ease: 'power4.in' }, 1.1).to(card, { x: '+=3', duration: 0.05, yoyo: true, repeat: 3 }, 1.42)
     return tl
   }
   mm.add('(min-width: 768px)', () => {
@@ -180,21 +183,22 @@ function edition(root: HTMLElement, reduced: boolean) {
   // The old film montage: the front page spins up out of the dark and lands on the desk.
   gsap.fromTo(
     paper,
-    { rotate: -620, scale: 0.12, autoAlpha: 0.2 },
-    { rotate: -1.6, scale: 1, autoAlpha: 1, ease: 'power3.out', scrollTrigger: { trigger: sec, start: 'top 85%', end: 'top 5%', scrub: 0.6 } },
+    { rotate: -620, scale: 0.12, opacity: 0.2 },
+    { rotate: -1.6, scale: 1, opacity: 1, ease: 'power3.out', scrollTrigger: { trigger: sec, start: 'top 85%', end: 'top 5%', scrub: 0.6 } },
   )
   gsap.fromTo(
     $(sec, '.strike__line'),
     { scaleX: 0 },
-    { scaleX: 1, ease: 'none', scrollTrigger: { trigger: $(sec, '.paper__headline'), start: 'top 62%', end: 'top 30%', scrub: 0.5 } },
+    { scaleX: 1, ease: 'none', scrollTrigger: { trigger: sec, start: 'top 35%', end: 'top 5%', scrub: 0.5 } },
   )
+  // Triggered by the section: the paper itself is still spinning when positions are measured.
   gsap.from($$(sec, '.paper__dek, .paper__lead, .paper__col, .paper__box, .paper__foot'), {
-    autoAlpha: 0,
+    opacity: 0,
     y: 24,
     duration: 0.8,
     stagger: 0.09,
     ease: 'power3.out',
-    scrollTrigger: { trigger: $(sec, '.paper__cols'), start: 'top 78%', once: true },
+    scrollTrigger: { trigger: sec, start: 'top 45%', once: true },
   })
 }
 
@@ -214,11 +218,11 @@ function callsheet(root: HTMLElement, reduced: boolean) {
   gsap
     .timeline({ scrollTrigger: { trigger: marked, start: 'top 55%', once: true } })
     .to(ring, { strokeDashoffset: 0, duration: 0.9, ease: 'power2.inOut' })
-    .from($(sec, '.doc__margin'), { autoAlpha: 0, x: -10, rotate: -12, duration: 0.5, ease: 'back.out(2)' }, 0.6)
+    .from($(sec, '.doc__margin'), { opacity: 0, x: -10, rotate: -12, duration: 0.5, ease: 'back.out(2)' }, 0.6)
   gsap.fromTo(
     $(sec, '.stamp--doc'),
-    { scale: 2.6, autoAlpha: 0, rotate: 14 },
-    { scale: 1, autoAlpha: 0.9, rotate: 7, duration: 0.32, ease: 'power4.in', scrollTrigger: { trigger: $(sec, '.doc__notes'), start: 'top 80%', once: true } },
+    { scale: 2.6, opacity: 0, rotate: 14 },
+    { scale: 1, opacity: 0.9, rotate: 7, duration: 0.32, ease: 'power4.in', scrollTrigger: { trigger: $(sec, '.doc__notes'), start: 'top 80%', once: true } },
   )
 }
 
@@ -308,13 +312,10 @@ function lineup(root: HTMLElement, reduced: boolean, lite = false): Cleanup | vo
   if (!fine) stage.addEventListener('click', onTap)
   sec.classList.toggle('lineup--fine', fine)
 
-  let visible = false
-  const io = new IntersectionObserver(([e]) => (visible = e.isIntersecting))
-  io.observe(stage)
   let lastZoom = -1
   let lastTip = ''
   const tick = () => {
-    if (!visible || !scene) return
+    if (!scene) return
     head.style.opacity = String(st.head)
     reveal.style.opacity = String(st.reveal)
     reveal.style.transform = `translate(-50%, ${(1 - st.reveal) * 12}px)`
@@ -347,7 +348,7 @@ function lineup(root: HTMLElement, reduced: boolean, lite = false): Cleanup | vo
     const below = lp.on ? size / 2 + 12 : 18
     tip.style.transform = `translate(calc(${lp.x}px - 50%), ${lp.y + below}px)`
   }
-  gsap.ticker.add(tick)
+  const leaveStage = onStage(stage, tick)
 
   let dead = false
   const fail = () => {
@@ -374,8 +375,7 @@ function lineup(root: HTMLElement, reduced: boolean, lite = false): Cleanup | vo
   return () => {
     cancelNear()
     dead = true
-    gsap.ticker.remove(tick)
-    io.disconnect()
+    leaveStage()
     window.clearTimeout(tapTimer)
     stage.removeEventListener('pointermove', onMove)
     stage.removeEventListener('pointerleave', onLeave)
@@ -392,7 +392,7 @@ function admit(root: HTMLElement, reduced: boolean): Cleanup | void {
   const ticket = $(sec, '.ticket')
   const stub = $(sec, '.ticket__stub')
   // The ticket rises out of the fold, then tears at the perforation as you read on.
-  gsap.fromTo(ticket, { yPercent: 38, rotate: 5, autoAlpha: 0 }, { yPercent: 0, rotate: -2, autoAlpha: 1, ease: 'power3.out', scrollTrigger: { trigger: sec, start: 'top 80%', end: 'top 20%', scrub: 0.6 } })
+  gsap.fromTo(ticket, { yPercent: 38, rotate: 5, opacity: 0.45 }, { yPercent: 0, rotate: -2, opacity: 1, ease: 'power3.out', scrollTrigger: { trigger: sec, start: 'top 80%', end: 'top 20%', scrub: 0.6 } })
   gsap.fromTo(stub, { rotate: 0, x: 0, y: 0 }, { rotate: 9, x: 34, y: 14, ease: 'power2.in', scrollTrigger: { trigger: sec, start: 'top 10%', end: 'bottom 70%', scrub: 0.6 } })
   const lines = $$<SVGPathElement>(sec, '.ticket__guilloche path')
   lines.forEach((p) => {
@@ -432,19 +432,20 @@ function credits(root: HTMLElement, reduced: boolean) {
     return
   }
   const hh = $(sec, '.demo__hh')
-  const o = { h: 30 }
+  // The dial runs through the last six hours of the event.
+  const o = { h: EVENT_HOURS - 6 }
   gsap
     .timeline({ scrollTrigger: { trigger: sec, start: 'top 75%', end: 'top 10%', scrub: 0.6 } })
     .fromTo(arc, { strokeDashoffset: 1 }, { strokeDashoffset: 0, ease: 'none' }, 0)
-    .to(o, { h: 36, ease: 'none', onUpdate: () => (hh.textContent = String(Math.round(o.h))) }, 0)
+    .to(o, { h: EVENT_HOURS, ease: 'none', onUpdate: () => (hh.textContent = String(Math.round(o.h))) }, 0)
     .from($$(sec, '.demo__tick'), { opacity: 0.08, stagger: 0.01, ease: 'none' }, 0)
-  // The roll: each credit rises out of the dark and fades as it leaves, like a film's end titles.
+  // The roll: each credit brightens as it rises and dims as it leaves, but stays readable throughout.
   $$(sec, '.endroll__head, .endroll__row, .endroll__end').forEach((el) => {
     gsap
       .timeline({ scrollTrigger: { trigger: el, start: 'top bottom', end: 'bottom top', scrub: true } })
-      .fromTo(el, { autoAlpha: 0, y: 40 }, { autoAlpha: 1, y: 0, ease: 'power2.out', duration: 0.3 })
-      .to(el, { autoAlpha: 1, duration: 0.45 })
-      .to(el, { autoAlpha: 0.15, ease: 'power1.in', duration: 0.25 })
+      .fromTo(el, { opacity: 0.45, y: 40 }, { opacity: 1, y: 0, ease: 'power2.out', duration: 0.3 })
+      .to(el, { opacity: 1, duration: 0.45 })
+      .to(el, { opacity: 0.45, ease: 'power1.in', duration: 0.25 })
   })
 }
 

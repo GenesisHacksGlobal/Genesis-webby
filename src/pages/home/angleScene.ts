@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { VIEWS, type CamState } from './angleViews'
+import { pixelRatio, releaseContext } from './stage'
 
 /**
  * "Three words": one sculpture of loose engraving strokes that hides three words.
@@ -333,7 +334,7 @@ export async function angleScene(canvas: HTMLCanvasElement, onLayout?: (bottoms:
     const first = W === 0
     W = w
     H = h
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, W < 860 ? 1.5 : 1.75))
+    renderer.setPixelRatio(pixelRatio())
     renderer.setSize(W, H, false)
     camera.aspect = W / H
     camera.updateProjectionMatrix()
@@ -382,6 +383,7 @@ export async function angleScene(canvas: HTMLCanvasElement, onLayout?: (bottoms:
       }
       mat.dispose()
       renderer.dispose()
+      releaseContext(canvas, renderer.getContext())
     },
   }
 }

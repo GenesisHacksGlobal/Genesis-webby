@@ -1,7 +1,7 @@
-import type { ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { Button } from './Button'
-import { DELHI, daysToDelhi } from '../../data/site'
+import { CONTACT, DELHI, daysToDelhi } from '../../data/site'
 
 /** Mono eyebrow with an index, the way every section introduces itself. */
 export function Kicker({ n, children, className = '' }: { n?: string; children: ReactNode; className?: string }) {
@@ -48,36 +48,76 @@ export function SectionHead({ n, kicker, title, intro, as = 'h2', className = ''
   )
 }
 
+const WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve']
+/** A count written out, so copy like "six tracks" follows the data: 6 → 'six', or 'Six' to open a line. Past twelve it stays a numeral. */
+export function inWords(n: number, opening = false): string {
+  const word = WORDS[n] ?? String(n)
+  return opening ? word[0].toUpperCase() + word.slice(1) : word
+}
+
+const COUNT_FORMAT = new Intl.NumberFormat('en-IN')
+/**
+ * A figure that counts up when it scrolls into view. lib/fx.ts tweens to data-count and prints it
+ * in this same en-IN format plus data-suffix, so the animation always ends on the text rendered here.
+ */
+export function Count({ n, suffix = '', className = '' }: { n: number; suffix?: string; className?: string }) {
+  return (
+    <span className={`${className} display`.trim()} data-count={n} data-suffix={suffix}>
+      {`${COUNT_FORMAT.format(n)}${suffix}`}
+    </span>
+  )
+}
+
 export function Tag({ children, tone = 'line' }: { children: ReactNode; tone?: 'line' | 'solid' | 'accent' | 'warn' }) {
   return <span className={`tag tag--${tone} mono`}>{children}</span>
 }
 
-/** "Next up" band that closes most pages and points at the next action. */
-export function NextUp({ to = DELHI.path, kicker = 'Next up', title = "Hackers Occupied Delhi '27", meta = `${DELHI.where} · ${DELHI.when} · ${DELHI.teams} teams` }: { to?: string; kicker?: string; title?: string; meta?: string }) {
+/**
+ * Days to the Delhi start, or null: null while the dates are unconfirmed, and null until the page
+ * has mounted, because the count reads the clock (prerendered HTML must not depend on the time).
+ */
+export function useDaysToDelhi() {
+  const [days, setDays] = useState<number | null>(null)
+  useEffect(() => {
+    if (DELHI.datesConfirmed) setDays(daysToDelhi())
+  }, [])
+  return days
+}
+
+/**
+ * "Next up" band that closes most pages and points at the next action. Only a card that points
+ * at the Delhi page (the default) carries the Delhi date line; any other card shows its own
+ * kicker and meta and nothing else.
+ */
+export function NextUp({ to = DELHI.path, kicker = 'Next up', title = `${DELHI.name} '${DELHI.edition.slice(-2)}`, meta }: { to?: string; kicker?: string; title?: string; meta?: string }) {
+  const delhi = to === DELHI.path
+  const days = useDaysToDelhi()
+  // The date sits in the kicker, so the default meta gives where, how long and how big.
+  const line = days === null ? DELHI.when : `${DELHI.whenShort} · ${days} days to go`
+  const note = meta ?? (delhi ? `${DELHI.where} · ${DELHI.format} · ${DELHI.teams} teams` : null)
   return (
     <section className="nextup theme-violet" data-theme="violet">
       <Link to={to} className="nextup__link wrap" data-cursor="Go">
-        <span className="mono nextup__kicker">
-          {kicker} · {DELHI.datesConfirmed ? `${daysToDelhi()} days to go` : 'Mid-January 2027 · dates announced soon'}
-        </span>
+        <span className="mono nextup__kicker">{delhi ? `${kicker} · ${line}` : kicker}</span>
         <span className="nextup__title display">{title}</span>
-        <span className="nextup__meta mono">{meta}</span>
+        {note && <span className="nextup__meta mono">{note}</span>}
         <span className="nextup__arrow" aria-hidden="true">→</span>
       </Link>
     </section>
   )
 }
 
+/** The partner inbox and phone, from CONTACT, so a change of number or address is one edit. */
 export function ContactLines({ className = '' }: { className?: string }) {
   return (
     <div className={`contact-lines ${className}`}>
-      <a href="mailto:partner@genesishacks.com" className="contact-lines__big" data-cursor="Write">
-        partner@genesishacks.com
+      <a href={CONTACT.emailHref} className="contact-lines__big" data-cursor="Write">
+        {CONTACT.email}
       </a>
-      <a href="tel:+917043388006" className="contact-lines__big" data-cursor="Call">
-        +91 70433 88006
+      <a href={CONTACT.phoneHref} className="contact-lines__big" data-cursor="Call">
+        {CONTACT.phone}
       </a>
-      <p className="mono faint">We reply within 2 business days.</p>
+      <p className="mono faint">We reply {CONTACT.replyTime}.</p>
     </div>
   )
 }

@@ -54,7 +54,9 @@ a.row:hover .row__title, .row--hover:hover .row__title { transform: translateX(0
 .row__n { color: var(--fg-3); }
 .row__title { font-size: var(--step-2); font-weight: 650; letter-spacing: -0.03em; line-height: 1.05; font-variation-settings: 'wdth' 85; }
 .row__meta { color: var(--fg-2); }
-@media (max-width: 760px) { .row { grid-template-columns: 2.5rem 1fr; } .row > :nth-child(3), .row > :nth-child(4) { grid-column: 2; } }
+/* Proof rows: a fixed role track. With 'auto' the longest role label widened its own row's last column and shifted that row's venue. */
+.rows--proof .row { grid-template-columns: 4rem minmax(0, 1.4fr) minmax(0, 1fr) 12rem; }
+@media (max-width: 760px) { .row, .rows--proof .row { grid-template-columns: 2.5rem 1fr; } .row > :nth-child(3), .row > :nth-child(4) { grid-column: 2; } }
 
 /* ===== outcomes (sticky stack) ===== */
 .stack { display: flex; flex-direction: column; gap: 2rem; }
@@ -74,7 +76,8 @@ a.row:hover .row__title, .row--hover:hover .row__title { transform: translateX(0
 @media (max-width: 800px) { .stack__title, .stack__line, .stack__formats { grid-column: 1 / -1; } .stack__n { grid-column: 1 / -1; } }
 
 /* ===== steps ===== */
-.steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--col-gap); position: relative; }
+.steps-box { position: relative; }
+.steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--col-gap); }
 .steps__line { position: absolute; left: 0; right: 0; top: 1.15rem; height: 1px; background: var(--line-strong); transform-origin: left; }
 .step { position: relative; padding-top: 3.5rem; }
 .step__dot { position: absolute; top: 0.55rem; left: 0; width: 1.2rem; height: 1.2rem; border-radius: 50%; background: var(--bg); border: 1px solid var(--fg); }
@@ -106,10 +109,12 @@ a.row:hover .row__title, .row--hover:hover .row__title { transform: translateX(0
 textarea.field__input { min-height: 8rem; resize: vertical; line-height: 1.4; }
 select.field__input { cursor: pointer; padding-right: 2rem; background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%); background-position: calc(100% - 12px) 62%, calc(100% - 7px) 62%; background-size: 5px 5px; background-repeat: no-repeat; }
 select.field__input option { color: var(--ink); background: var(--paper); }
-.field__label { position: absolute; left: 0; top: 1.55rem; font-size: var(--step-1); color: var(--fg-2); pointer-events: none; transform-origin: left top; transition: transform 400ms var(--ease-out), color 200ms; }
+/* A label too long for one line grows up into the gap above it, so it never covers the text or the underline. */
+.field__label { --up: 0px; position: absolute; left: 0; top: 1.55rem; font-size: var(--step-1); color: var(--fg-2); pointer-events: none; transform: translateY(var(--up)); transform-origin: left top; transition: transform 400ms var(--ease-out), color 200ms; }
+@supports (height: 1lh) { .field__label { --up: calc(1lh - 100%); } }
 .field__input:focus ~ .field__label,
 .field__input:not(:placeholder-shown) ~ .field__label,
-.field--select .field__label { transform: translateY(-1.35rem) scale(0.62); color: var(--fg); font-family: var(--font-mono); text-transform: uppercase; letter-spacing: 0.06em; }
+.field--select .field__label { transform: translateY(calc(var(--up) * 0.62 - 1.35rem)) scale(0.62); color: var(--fg); font-family: var(--font-mono); text-transform: uppercase; letter-spacing: 0.06em; }
 .field__bar { position: absolute; left: 0; right: 0; height: 2px; background: var(--accent); transform: scaleX(0); transform-origin: left; transition: transform 600ms var(--ease-out); }
 .field__input:focus ~ .field__bar { transform: scaleX(1); }
 .field__help, .field__error { font-size: 0.85rem; margin-top: 0.5rem; color: var(--fg-3); }
@@ -128,6 +133,12 @@ select.field__input option { color: var(--ink); background: var(--paper); }
 .chip input:checked + span::before { background: var(--accent-2); border-color: var(--accent-2); }
 .chip input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
 .chip:hover span { border-color: var(--fg); }
+.agecheck { display: flex; flex-direction: column; align-items: flex-start; }
+.agecheck .epf__check { padding-block: 0.35rem; }
+.agecheck .epf__check.has-error .epf__box { border-color: var(--danger); }
+.agecheck .field__help, .agecheck .field__error { margin: 0.25rem 0 0 2.1rem; }
+.agecheck .field__help { color: var(--fg-2); }
+.agecheck a { text-decoration: underline; text-underline-offset: 3px; }
 .file { display: flex; flex-direction: column; gap: 0.5rem; }
 .file__box { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1.25rem; border: 1px dashed var(--line-strong); border-radius: 4px; transition: border-color 200ms, background-color 200ms; }
 .file__box:hover { border-color: var(--fg); background: var(--bg-2); }

@@ -1,35 +1,73 @@
 import { useMemo, useRef, useState } from 'react'
 import { Page } from '../components/layout/Page'
 import { PageHero } from '../components/layout/PageHero'
-import { Button, Kicker, NextUp, SectionHead, Tag } from '../components/ui/Bits'
+import { Button, Count, Kicker, NextUp, SectionHead, Tag, inWords } from '../components/ui/Bits'
 import { useFx } from '../lib/fx'
 import { gsap } from '../lib/motion'
-import { PUNE_CATEGORIES, PUNE_DETAILS, PUNE_FACTS, PUNE_SCHEDULE, PUNE_STORY } from '../data/site'
+import { photoSrcSet } from '../data/images'
+import { PUNE, PUNE_CATEGORIES, PUNE_DETAILS, PUNE_EVENT, PUNE_FACTS, PUNE_SCHEDULE, PUNE_STORY, type Activity } from '../data/site'
 
 /** Durations come from the schedule's own timestamps, so the facts and headings cannot drift apart. */
 const hoursBetween = (a: string, b: string) => Math.round((new Date(b).getTime() - new Date(a).getTime()) / 3_600_000)
 const EVENT_HOURS = hoursBetween(PUNE_DETAILS.startDate, PUNE_DETAILS.endDate)
 const HACKING_HOURS = hoursBetween(PUNE_DETAILS.hackingStart, PUNE_DETAILS.submissionDeadline)
 
+/** '2026-08-22T11:00:00+05:30' → '11:00', read from the string as written (IST). */
+const clock = (iso: string) => iso.slice(11, 16)
+/** '2026-08-22T11:00:00+05:30' → '22 August', in IST wherever the page is rendered. */
+const dayMonth = (iso: string) => new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', timeZone: 'Asia/Kolkata' }).format(new Date(iso))
+/** '22 Aug 2026' → '22 Aug'. */
+const day = (date: string) => date.replace(/ \d{4}$/, '')
+const DAYS = [...new Set(PUNE_SCHEDULE.map((a) => day(a.date)))]
+const PHOTO_COUNT = PUNE_STORY.length
+const two = (n: number) => String(n).padStart(2, '0')
+
+/*
+ * The "What happened" cards quote pune.json's schedule, so a card can't disagree with the timetable
+ * further down the page. A renamed activity or a reworded note throws here instead of dropping a figure.
+ */
+const act = (name: string): Activity => {
+  const a = PUNE_SCHEDULE.find((x) => x.activity === name)
+  if (!a) throw new Error(`Pune.tsx: no activity "${name}" in pune.json`)
+  return a
+}
+/** The part of an activity's note that matches: quote('Mentoring Round 1', /\d+ minutes/) = '5 minutes'. */
+const quote = (name: string, re: RegExp) => {
+  const m = re.exec(act(name).notes)
+  if (!m) throw new Error(`Pune.tsx: the note on "${name}" no longer matches ${re}`)
+  return m[0]
+}
+const and = (xs: string[]) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`)
+const on = (a: Activity) => `${a.startTime} on ${day(a.date)}`
+const MENTORING = PUNE_SCHEDULE.filter((a) => a.type === 'Mentoring')
+const LOGITECH = PUNE_SCHEDULE.filter((a) => a.type === 'Sponsor Activity')
+const SALESFORCE = act('Salesforce Speaker Session')
+
 const HAPPENED = [
-  ['Two tracks', 'Agentic AI and Web3 and blockchain. Problem statements went out at 15:00 on 22 Aug.'],
-  ['3 mentoring rounds', 'At 18:00 (22 Aug), 23:00 (22 Aug) and 08:30 (23 Aug). Two mentors visited every team, about 5 minutes each.'],
-  ['3 Logitech activities', 'Overnight at 01:15, 02:45 and 04:15. One person per team took part while the rest kept building.'],
-  ['Creator challenges', '10 to 15 challenges released at 15:00 on 22 Aug. Submissions closed at 11:00 on 23 Aug.'],
-  ['Salesforce session', 'Optional session with Salesforce engineers on 23 Aug, 13:45 to 15:00. E-certificates for those who attended.'],
-  ['Food at the desks', 'Cornitos snacks and Red Bull at 17:00, dinner at 20:00, midnight snacks, then tea and breakfast at 08:00, all served at team tables.'],
+  [`${inWords(PUNE_DETAILS.tracks.length, true)} tracks`, `${and(PUNE_DETAILS.tracks)}. Problem statements went out at ${on(act('Problem Statement Release'))}.`],
+  [`${PUNE_FACTS.mentoringRounds} mentoring rounds`, `At ${and(MENTORING.map((a) => `${a.startTime} (${day(a.date)})`))}. Two mentors visited every team, about ${quote('Mentoring Round 1', /\d+ minutes/)} each.`],
+  [`${PUNE_FACTS.logitechActivities} Logitech activities`, `Overnight at ${and(LOGITECH.map((a) => a.startTime))}. One person per team took part while the rest kept building.`],
+  ['Creator challenges', `${quote('Creator Challenge Release', /^\d+ to \d+/)} challenges released at ${on(act('Creator Challenge Release'))}. Submissions closed at ${on(act('Creator Track Submission Deadline'))}.`],
+  ['Salesforce session', `Optional session with Salesforce engineers on ${day(SALESFORCE.date)}, ${SALESFORCE.startTime} to ${SALESFORCE.endTime}. E-certificates for those who attended.`],
+  ['Food at the desks', `Cornitos snacks and Red Bull at ${act('Cornitos Snacks + Red Bull').startTime}, dinner at ${act('Dinner').startTime}, midnight snacks, then tea and breakfast at ${act('Morning Tea + Breakfast').startTime}, all served at team tables.`],
 ]
 const TYPES = Object.keys(PUNE_CATEGORIES)
 
+/**
+ * How wide each strip photo is drawn, by layout slot (.strip__fig--0/1/2 in pages.css): on desktop a
+ * 3:2 photo covers a frame of fixed height, so its width follows the screen's width or its height.
+ */
+const STRIP_SIZES = ['(min-width: 768px) max(55vw, 93vh), 100vw', '(min-width: 768px) max(36vw, 66vh), 100vw', '(min-width: 768px) max(45vw, 78vh), 100vw']
+
 export default function Pune() {
   const ref = useRef<HTMLDivElement>(null)
-  const [day, setDay] = useState(0)
+  const [onDay, setOnDay] = useState(0)
   const [type, setType] = useState('')
   const [q, setQ] = useState('')
 
   useFx(ref, (root, reduced) => {
     if (reduced) return
-    // Photo strip: nine frames travel sideways while the page is pinned; a counter keeps score.
+    // Photo strip: the frames travel sideways while the page is pinned; a counter keeps score.
     const sec = root.querySelector<HTMLElement>('.strip')!
     const track = sec.querySelector<HTMLElement>('.strip__track')!
     const num = sec.querySelector<HTMLElement>('.strip__num')!
@@ -42,7 +80,7 @@ export default function Pune() {
         ease: 'none',
         scrollTrigger: {
           trigger: sec, start: 'top top', end: () => `+=${dist()}`, pin: true, scrub: 0.7, invalidateOnRefresh: true,
-          onUpdate: (s) => (num.textContent = String(Math.min(9, 1 + Math.floor(s.progress * 9))).padStart(2, '0')),
+          onUpdate: (s) => (num.textContent = two(Math.min(PHOTO_COUNT, 1 + Math.floor(s.progress * PHOTO_COUNT)))),
         },
       })
       sec.querySelectorAll<HTMLElement>('.strip__fig img').forEach((img) =>
@@ -60,47 +98,48 @@ export default function Pune() {
 
   const rows = useMemo(() => {
     const n = q.trim().toLowerCase()
-    return PUNE_SCHEDULE.filter((a) => (!day || a.dayNum === day) && (!type || a.type === type) && (!n || `${a.activity} ${a.notes} ${a.type}`.toLowerCase().includes(n)))
-  }, [day, type, q])
+    return PUNE_SCHEDULE.filter((a) => (!onDay || a.dayNum === onDay) && (!type || a.type === type) && (!n || `${a.activity} ${a.notes} ${a.type}`.toLowerCase().includes(n)))
+  }, [onDay, type, q])
 
   return (
     <Page theme="ink">
       <div ref={ref}>
         <PageHero
           theme="ink"
-          eyebrow="Concluded · 22–23.08.26"
+          eyebrow={`Concluded · ${PUNE.when}`}
           title={'Hackers Occupied\n*Pune*'}
           size="l"
-          lead="Hackers Occupied Pune took place on 22–23 August 2026 at Vishwakarma Institute of Technology (VIT), Pune. The next Hackers Occupied is in Delhi."
+          lead={`${PUNE.name} took place on ${PUNE.when} at ${PUNE.where}. The next Hackers Occupied is in Delhi.`}
           actions={
             <>
-              <Button to="/certificates/hackers-occupied-pune" variant="accent">Download your certificate</Button>
+              <Button to={PUNE.certificatePath} variant="accent">Download your certificate</Button>
               <Button to="/gallery" variant="ghost">See all photos</Button>
               <Button href="#schedule" variant="line" arrow="down">Jump to the schedule</Button>
             </>
           }
           aside={
             <>
-              <div className="stat"><span className="stat__label mono">When</span><span className="stat__txt">22–23 August 2026</span></div>
-              <div className="stat"><span className="stat__label mono">Where</span><span className="stat__txt">VIT Pune</span></div>
-              <div className="stat"><span className="stat__label mono">Format</span><span className="stat__txt">On-site hackathon, {EVENT_HOURS} hours on site, {HACKING_HOURS} of them hacking</span></div>
-              <div className="stat"><span className="stat__label mono">Prize pool</span><span className="stat__txt">₹1,50,000+</span></div>
+              <div className="stat"><span className="stat__label mono">When</span><span className="stat__txt">{PUNE.when}</span></div>
+              <div className="stat"><span className="stat__label mono">Where</span><span className="stat__txt">{PUNE.shortWhere}</span></div>
+              <div className="stat"><span className="stat__label mono">Format</span><span className="stat__txt">{PUNE_DETAILS.format}, {EVENT_HOURS} hours on site, {HACKING_HOURS} of them hacking</span></div>
+              <div className="stat"><span className="stat__label mono">Headcount</span><span className="stat__txt">{PUNE_EVENT.participants}</span></div>
+              <div className="stat"><span className="stat__label mono">Prize pool</span><span className="stat__txt">{PUNE_DETAILS.prizePool}</span></div>
             </>
           }
         />
         <section className="strip theme-ink" data-theme="ink" aria-label="Photos from the event">
           <div className="strip__hud mono wrap" aria-hidden="true">
-            <span><b className="strip__num">01</b> / 09</span>
-            <span>Photos · 22 Aug → 23 Aug</span>
+            <span><b className="strip__num">{two(1)}</b> / {two(PHOTO_COUNT)}</span>
+            <span>Photos · {DAYS[0]} → {DAYS[DAYS.length - 1]}</span>
           </div>
           <div className="strip__track">
             {PUNE_STORY.map((p, i) => (
               <figure key={p.file} className={`strip__fig strip__fig--${i % 3}`}>
                 <div className="frame">
-                  <img src={p.src} alt={p.alt} width={p.width} height={p.height} loading={i < 2 ? 'eager' : 'lazy'} />
+                  <img src={p.src} srcSet={photoSrcSet(p.src)} sizes={STRIP_SIZES[i % 3]} alt={p.alt} width={p.width} height={p.height} loading={i < 2 ? 'eager' : 'lazy'} decoding="async" />
                 </div>
                 <figcaption className="frame__cap mono">
-                  <span>{String(i + 1).padStart(2, '0')} · {p.caption}</span>
+                  <span>{two(i + 1)} · {p.caption}</span>
                   <span className="faint">{p.meta}</span>
                 </figcaption>
               </figure>
@@ -109,11 +148,11 @@ export default function Pune() {
         </section>
         <section className="section theme-paper" data-theme="paper">
           <div className="wrap">
-            <SectionHead n="01" kicker="What happened" title="Two days at *VIT Pune*" />
+            <SectionHead n="01" kicker="What happened" title={`${inWords(PUNE_FACTS.days, true)} days at *${PUNE.shortWhere}*`} />
             <div className="happened" data-fx="stagger">
               {HAPPENED.map(([t, line], i) => (
                 <article key={t} className="happened__card">
-                  <span className="mono faint">0{i + 1}</span>
+                  <span className="mono faint">{two(i + 1)}</span>
                   <h3 className="display">{t}</h3>
                   <p className="muted">{line}</p>
                 </article>
@@ -123,17 +162,17 @@ export default function Pune() {
         </section>
         <section id="schedule" className="section theme-ink" data-theme="ink">
           <div className="wrap">
-            <SectionHead n="02" kicker="Schedule" title={`How the ${EVENT_HOURS} hours *ran*`} intro={`From arrivals at 11:00 on 22 August to the close at 15:00 on 23 August: ${HACKING_HOURS} hours of hacking from 15:00 to the 10:00 submission deadline. All ${PUNE_SCHEDULE.length} activities, as scheduled.`} />
+            <SectionHead n="02" kicker="Schedule" title={`How the ${EVENT_HOURS} hours *ran*`} intro={`From arrivals at ${clock(PUNE_DETAILS.startDate)} on ${dayMonth(PUNE_DETAILS.startDate)} to the close at ${clock(PUNE_DETAILS.endDate)} on ${dayMonth(PUNE_DETAILS.endDate)}: ${HACKING_HOURS} hours of hacking from ${clock(PUNE_DETAILS.hackingStart)} to the ${clock(PUNE_DETAILS.submissionDeadline)} submission deadline. All ${PUNE_SCHEDULE.length} activities, as scheduled.`} />
             <div className="facts facts--4" data-fx="stagger">
-              <div className="fact"><span className="display" data-count={PUNE_FACTS.activityCount}>{PUNE_FACTS.activityCount}</span><span className="mono faint">Scheduled activities</span></div>
-              <div className="fact"><span className="display" data-count={HACKING_HOURS}>{HACKING_HOURS}</span><span className="mono faint">Hours of hacking</span></div>
-              <div className="fact"><span className="display" data-count={PUNE_FACTS.mentoringRounds}>{PUNE_FACTS.mentoringRounds}</span><span className="mono faint">Mentoring rounds</span></div>
-              <div className="fact"><span className="display" data-count={PUNE_FACTS.logitechActivities}>{PUNE_FACTS.logitechActivities}</span><span className="mono faint">Logitech activities</span></div>
+              <div className="fact"><Count n={PUNE_FACTS.activityCount} /><span className="mono faint">Scheduled activities</span></div>
+              <div className="fact"><Count n={HACKING_HOURS} /><span className="mono faint">Hours of hacking</span></div>
+              <div className="fact"><Count n={PUNE_FACTS.mentoringRounds} /><span className="mono faint">Mentoring rounds</span></div>
+              <div className="fact"><Count n={PUNE_FACTS.logitechActivities} /><span className="mono faint">Logitech activities</span></div>
             </div>
             <div className="sched__tools">
               <div className="filters__chips" role="group" aria-label="Day">
-                {['Both days', 'Day 1 · 22 Aug', 'Day 2 · 23 Aug'].map((l, i) => (
-                  <button key={l} type="button" className={`fchip ${day === i ? 'is-on' : ''}`} aria-pressed={day === i} onClick={() => setDay(i)}>{l}</button>
+                {['Both days', ...DAYS.map((d, i) => `Day ${i + 1} · ${d}`)].map((l, i) => (
+                  <button key={l} type="button" className={`fchip ${onDay === i ? 'is-on' : ''}`} aria-pressed={onDay === i} onClick={() => setOnDay(i)}>{l}</button>
                 ))}
               </div>
               <label className="search">
@@ -183,7 +222,7 @@ export default function Pune() {
             <Kicker>Certificates</Kicker>
             <h2 className="display" data-fx="lines">Took part? Get your <em className="serif">certificate.</em></h2>
             <p className="lead" data-fx="fade">Use the email and phone number you registered with.</p>
-            <div data-fx="fade"><Button to="/certificates/hackers-occupied-pune">Download certificate</Button></div>
+            <div data-fx="fade"><Button to={PUNE.certificatePath}>Download certificate</Button></div>
           </div>
         </section>
         <NextUp />

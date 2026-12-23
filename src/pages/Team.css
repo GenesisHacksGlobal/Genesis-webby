@@ -1,0 +1,13 @@
+/* One card per person, all in one row on a wide screen. The name is the picture: set as large as
+   the card allows. A photo, when team.json has one, sits above the name in the same card. */
+.people { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--col-gap); margin-top: 2rem; }
+.person {
+  container-type: inline-size; display: flex; flex-direction: column; justify-content: space-between; gap: 1.5rem;
+  min-height: clamp(13rem, 30vw, 25rem); padding: clamp(1rem, 1.6vw, 1.5rem); border-radius: 4px;
+  background: var(--card-bg); color: var(--card-fg); overflow: clip;
+}
+.person__photo { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 2px; }
+.person__body { display: flex; flex-direction: column; gap: 0.75rem; min-width: 0; }
+.person__name { font-size: clamp(1.9rem, 30cqi, 6rem); overflow-wrap: anywhere; }
+.person .ul:hover { color: inherit; text-decoration-thickness: 2px; }
+@media (min-width: 960px) { .people { grid-template-columns: repeat(4, minmax(0, 1fr)); } }

@@ -1,8 +1,9 @@
 /**
- * Legacy contact endpoint. Older builds POST { name, email, role, message }
- * here; it now runs the same intake as /api/submit-form (validation, rate
- * limit, Supabase, Google Sheets, optional Resend email to
- * CONTACT_TO_EMAIL, which defaults to partner@genesishacks.com).
+ * Legacy contact endpoint. Nothing on the current site calls it, but it is still
+ * reachable, so it runs the same intake as /api/submit-form: the same validation
+ * (including the sender's role and the 18-or-older confirmation), rate limit,
+ * storage and team email. Older builds POST { name, email, role, message } here
+ * without that confirmation, so they are turned away unless the role is "Company / brand".
  */
 
 const { processSubmission, readBody, send } = require("./submit-form");

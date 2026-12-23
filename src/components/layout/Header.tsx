@@ -1,78 +1,77 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
-import { NAV } from '../../data/routes'
+import { metaFor, NAV } from '../../data/routes'
+import { DELHI } from '../../data/site'
+import { delhiYY } from '../../data/words'
 import { Roll } from '../ui/Button'
 import { onCoverChange } from '../../lib/transition'
 import { Menu } from './Menu'
 import { LogoMark } from '../ui/Logo'
 
-// 'violet' sections are vermilion with ink text now, so they take the light header.
-const DARK = new Set(['ink', 'night'])
+/** 'light': ink text on a light plate. 'dark': paper text on a dark plate. */
 type Tone = 'light' | 'dark'
-/** Fired by <Page> when a route's page enters the DOM, with its declared theme. */
+/** Fired by <Page> when a route's page enters the DOM. */
 export const PAGE_EVENT = 'gh:page'
 
 function istClock() {
   return new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Kolkata', hour12: false }).format(new Date())
 }
 
-const themeTone = (theme?: string | null): Tone => (theme && DARK.has(theme) ? 'dark' : 'light')
-
-function luminance(rgb: string) {
-  const m = rgb.match(/[\d.]+/g)
-  if (!m || m.length < 3) return null
-  const [r, g, b] = m.slice(0, 3).map((x) => {
-    const c = Number(x) / 255
+/** Relative luminance (WCAG) of a theme's --bg: a #rrggbb token, or rgb(). */
+function luminance(color: string) {
+  const hex = /^#([\da-f]{6})$/i.exec(color)?.[1]
+  const rgb = hex ? [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16)) : color.match(/[\d.]+/g)?.slice(0, 3).map(Number)
+  if (rgb?.length !== 3) return null
+  const [r, g, b] = rgb.map((x) => {
+    const c = x / 255
     return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
   })
   return 0.2126 * r + 0.7152 * g + 0.0722 * b
 }
 
+/** Above this luminance ink text has the higher contrast on a plate; below it, paper text does. */
+const MIDPOINT = 0.17
+
 /**
- * What sits under the bar: walks up from the topmost page element at the header's centre line.
- * An explicit data-header wins; otherwise the first opaque background decides, then the
- * nearest data-theme, then the page's own theme.
+ * The section under the bar, and what the bar needs to be readable there. The plate takes the
+ * section's own --bg, and the text is ink or paper, whichever has more contrast on it. A section
+ * can force a tone with data-header while something of another colour covers it (the ink disc on
+ * the home hero); the plate is then plain ink or paper.
  */
 function sampleUnderBar(y: number): { tone: Tone; bg: string } | null {
-  const stack = document.elementsFromPoint(window.innerWidth / 2, y)
-  const hit = stack.find((el) => !el.closest('.hdr, .curtain, .cursor, .menu, .pre, .clock, .skip-link'))
-  if (!hit) return null
-  for (let el: Element | null = hit; el && el !== document.documentElement; el = el.parentElement) {
-    const h = el as HTMLElement
-    const cs = getComputedStyle(h)
-    const forced = h.dataset?.header
-    if (forced === 'dark' || forced === 'light') return { tone: forced, bg: cs.getPropertyValue('--bg').trim() || cs.backgroundColor }
-    const bg = cs.backgroundColor
-    const alpha = bg.startsWith('rgba') ? Number(bg.match(/[\d.]+/g)?.[3] ?? 1) : bg === 'transparent' ? 0 : 1
-    if (alpha >= 0.6) {
-      const lum = luminance(bg)
-      if (lum != null) return { tone: lum < 0.3 ? 'dark' : 'light', bg }
-    }
-    if (h.dataset?.theme) return { tone: themeTone(h.dataset.theme), bg: cs.getPropertyValue('--bg').trim() }
-  }
-  return null
+  const hit = document.elementsFromPoint(window.innerWidth / 2, y).find((el) => !el.closest('.hdr, .curtain, .cursor, .menu, .pre, .clock, .skip-link'))
+  const section = hit?.closest<HTMLElement>('[data-header], [data-theme], [class*="theme-"]')
+  if (!section) return null
+  const forced = section.dataset.header
+  if (forced === 'dark' || forced === 'light') return { tone: forced, bg: '' }
+  const bg = getComputedStyle(section).getPropertyValue('--bg').trim()
+  const lum = luminance(bg)
+  return lum === null ? null : { tone: lum > MIDPOINT ? 'light' : 'dark', bg }
 }
 
 /**
  * Reads the theme of whatever section sits under the header, so the bar is always legible.
- * The tone starts from the page's declared theme (set before paint on every route change),
- * then is refined from the element under the bar on scroll, resize and after the curtain
- * lifts. Hides on the way down, returns on the way up, and gets a frosted backing once the
- * page has scrolled past the bar.
+ * The tone starts from the route (`dark` in routes.ts), so the pre-rendered bar is right before
+ * any script runs. After that it is sampled when a page mounts, on scroll, on resize and after
+ * the curtain lifts. The bar is see-through at the very top of a page and gets a solid plate in
+ * the section's colour as soon as the page moves. It hides on the way down, returns on the way up.
  */
 export function Header() {
-  const [tone, setTone] = useState<Tone>(() => themeTone(document.querySelector<HTMLElement>('main[data-theme]')?.dataset.theme))
+  const { pathname } = useLocation()
+  const [tone, setTone] = useState<Tone>(() => (metaFor(pathname).dark ? 'dark' : 'light'))
   const [backing, setBacking] = useState('')
   const [hidden, setHidden] = useState(false)
   const [scrolled, setScrolled] = useState(false)
   const [open, setOpen] = useState(false)
-  const [clock, setClock] = useState(istClock)
+  // Null until mounted: the time is never part of the pre-rendered page.
+  const [clock, setClock] = useState<string | null>(null)
   const ref = useRef<HTMLElement>(null)
   const menuBtn = useRef<HTMLButtonElement>(null)
-  const { pathname } = useLocation()
 
   useEffect(() => {
-    const t = window.setInterval(() => setClock(istClock()), 15_000)
+    const tick = () => setClock(istClock())
+    tick()
+    const t = window.setInterval(tick, 15_000)
     return () => window.clearInterval(t)
   }, [])
 
@@ -88,18 +87,14 @@ export function Header() {
         lastY = y
       }
       const h = ref.current?.offsetHeight || 72
-      setScrolled(y > h)
+      setScrolled(y > 8)
+      // Nothing to read while a page is still loading: the bar keeps the tone it has.
       const hit = sampleUnderBar(Math.round(h / 2))
       if (hit) {
         setTone(hit.tone)
         setBacking(hit.bg)
-      } else {
-        const theme = document.querySelector<HTMLElement>('main[data-theme]')?.dataset.theme
-        setTone(themeTone(theme))
-        setBacking('')
       }
     }
-    // First paint: the page's declared theme, then a real sample.
     sample.current()
     let raf = 0
     const queue = () => {
@@ -109,14 +104,12 @@ export function Header() {
           sample.current()
         })
     }
-    const onPage = (e: Event) => {
-      // Before paint: the declared theme of the page that just mounted.
-      setTone(themeTone((e as CustomEvent<{ theme?: string }>).detail?.theme))
-      setBacking('')
-      setScrolled(false)
+    const onPage = () => {
+      // Before paint: the page that just mounted, from its top.
+      lastY = window.scrollY
       setHidden(false)
-      lastY = 0
-      // After layout settles (pins, splits), sample what is really under the bar.
+      sample.current()
+      // Again once layout settles (pins, splits).
       requestAnimationFrame(() => requestAnimationFrame(() => sample.current()))
       window.setTimeout(() => sample.current(), 600)
     }
@@ -145,8 +138,8 @@ export function Header() {
     <>
       <header
         ref={ref}
-        className={`hdr hdr--${open ? 'dark' : tone} ${hidden && !open ? 'is-hidden' : ''} ${scrolled && !open ? 'is-scrolled' : ''}`}
-        style={backing ? ({ '--hdr-bg': backing } as CSSProperties) : undefined}
+        className={`hdr hdr--${open ? 'dark' : tone} ${hidden && !open ? 'is-hidden' : ''} ${scrolled || open ? 'is-scrolled' : ''}`}
+        style={backing && !open ? ({ '--hdr-bg': backing } as CSSProperties) : undefined}
       >
         <div className="hdr__bar wrap">
           <Link to="/" className="hdr__logo" aria-label="Genesis Hacks, home">
@@ -163,12 +156,13 @@ export function Header() {
             ))}
           </nav>
           <div className="hdr__right">
-            <span className="hdr__clock mono" aria-label={`India time ${clock}`}>
+            <span className="hdr__clock mono">
               <span className="hdr__pulse" aria-hidden="true" />
-              IST {clock}
+              <span className="sr-only">India time</span>
+              <span aria-hidden="true">IST</span> {clock ?? '--:--'}
             </span>
-            <Link to="/events/hackers-occupied-delhi" className="hdr__cta mono" data-magnetic>
-              <Roll>Delhi ’27</Roll>
+            <Link to={DELHI.path} className="hdr__cta mono" data-magnetic>
+              <Roll>Delhi ’{delhiYY}</Roll>
             </Link>
             <button ref={menuBtn} type="button" className="hdr__menu mono" aria-expanded={open} aria-controls="site-menu" onClick={() => setOpen((v) => !v)} data-magnetic>
               <span className="hdr__burger" aria-hidden="true">

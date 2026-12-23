@@ -1,13 +1,13 @@
 import { useEffect, type FormEvent } from 'react'
-import { Field, Honeypot, PrivacyNote, FormAlert, FormDone } from '../ui/Form'
+import { Field, AgeCheck, Honeypot, PrivacyNote, FormAlert, FormDone } from '../ui/Form'
 import { Button } from '../ui/Button'
-import { useForm, submitForm, checkEmail, checkPhone, checkUrl, compact, focusFirstInvalid } from '../../lib/forms'
+import { useForm, submitForm, checkEmail, checkPhone, checkUrl, checkAge, compact, focusFirstInvalid } from '../../lib/forms'
 
 const AREAS = ['Event operations', 'Partnerships', 'Design', 'Engineering', 'Community and campus', 'Something else']
 const EXPERIENCE = ['Student', '0–2 years working', '3–5 years working', '5+ years working']
 
 export function CrewForm({ area }: { area?: string }) {
-  const f = useForm({ name: '', email: '', area: area || AREAS[0], experience: EXPERIENCE[0], phone: '', city: '', portfolio: '', message: '', honey: '' })
+  const f = useForm({ name: '', email: '', area: area || AREAS[0], experience: EXPERIENCE[0], phone: '', city: '', portfolio: '', message: '', age: false, honey: '' })
   const v = f.values
   useEffect(() => {
     if (area) f.set('area', area)
@@ -22,6 +22,7 @@ export function CrewForm({ area }: { area?: string }) {
       phone: checkPhone(v.phone),
       portfolio: checkUrl(v.portfolio),
       message: v.message.trim().length < 10 && 'Tell us what you would like to work on.',
+      age: checkAge(v.age),
     })
     f.setErrors(errs)
     if (Object.keys(errs).length) {
@@ -39,6 +40,7 @@ export function CrewForm({ area }: { area?: string }) {
       city: v.city.trim(),
       portfolio: v.portfolio.trim(),
       message: v.message.trim(),
+      age_confirmed: v.age,
       company_website_confirm: v.honey,
     })
     if (r.ok) f.setStatus('success')
@@ -71,6 +73,7 @@ export function CrewForm({ area }: { area?: string }) {
         <Field className="full" label="Portfolio, GitHub or LinkedIn" name="portfolio" type="url" value={v.portfolio} onChange={(x) => f.set('portfolio', x)} error={f.errors.portfolio} inputMode="url" disabled={busy} />
         <Field className="full" as="textarea" label="What would you like to work on?" name="message" required value={v.message} onChange={(x) => f.set('message', x)} error={f.errors.message} help="Events you have helped run, things you have built, and how much time you can give." disabled={busy} />
       </div>
+      <AgeCheck checked={v.age} onChange={(x) => f.set('age', x)} error={f.errors.age} disabled={busy} />
       <Honeypot value={v.honey} onChange={(x) => f.set('honey', x)} />
       <FormAlert message={f.alert} errors={f.errors} />
       <div className="form__foot">

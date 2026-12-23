@@ -1,5 +1,7 @@
 # Genesis Hacks · content handoff for a from-scratch redesign
 
+> **Archived.** A snapshot from 5 November 2026, kept for reference. Several facts here are out of date or wrong (event names, roles, counts and the Delhi date). The live facts are in `src/data`.
+
 Extracted 5 November 2026 from the running site (branch `redesign/minimal-landing`) and from the
 data files in `frontend/src`. Use this folder as the single brief for a new design: it holds every
 word, number, event, photo and asset the current site uses, with no design attached.

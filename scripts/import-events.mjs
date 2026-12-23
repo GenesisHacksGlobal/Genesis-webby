@@ -3,15 +3,25 @@
  * Run `npm run events` (also runs before every build) to regenerate src/data/events.json.
  * No dependencies: an .xlsx is a zip of XML, read here with node:zlib.
  */
-import { readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { inflateRawSync } from 'node:zlib'
 
 /** External sites that no longer respond (audit GEN-025, Nov 2026); their events keep no link. */
 const DEAD_LINKS = ['0xgenignite.com', 'hack4good.cc']
+/** Areas the site counts as one metro, Delhi NCR (audit, Dec 2026). Meerut stays its own city. */
+const NCR = 'Delhi NCR'
+const NCR_AREAS = new Set(['New Delhi', 'Delhi', 'Gurugram', 'Noida', 'Greater Noida', 'Ghaziabad', 'Faridabad'])
 
 const XLSX = new URL('../data/Genesis_Event_Database.xlsx', import.meta.url)
 const OUT = new URL('../src/data/events.json', import.meta.url)
 const SHEET = 'Events'
+
+// The spreadsheet is an internal file. When it is not in the checkout (kept out of the site repo), the
+// build uses the committed events.json as it is.
+if (!existsSync(XLSX)) {
+  console.warn('events: data/Genesis_Event_Database.xlsx not found; keeping the committed src/data/events.json')
+  process.exit(0)
+}
 
 function unzip(buf) {
   const files = {}
@@ -61,6 +71,8 @@ function readSheet(path, sheetName) {
 }
 
 const MONTHS = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 }
+/** "2026-08-22" → "Aug 2026" */
+const monthLabel = (iso) => `${Object.keys(MONTHS)[+iso.slice(5, 7) - 1].replace(/^./, (c) => c.toUpperCase())} ${iso.slice(0, 4)}`
 /** "22–23 Aug 2026" | "31 Jan – 01 Feb 2026" | "Apr 2026 (approx.)" → ISO date of the first day. */
 function isoOf(date) {
   const year = /(20\d{2})/.exec(date)?.[1]
@@ -91,6 +103,7 @@ const events = rows.map((r) => {
   seen.add(id)
   const onSite = !!link?.startsWith(SITE)
   const internal = onSite && link.slice(SITE.length).replace(/\/$/, '') !== '/events' && link.length > SITE.length + 1 ? link.slice(SITE.length) : null
+  const city = get('City')
   return {
     id,
     ref: get('ID'),
@@ -99,7 +112,8 @@ const events = rows.map((r) => {
     date,
     year: date ? /(20\d{2})/.exec(date)?.[1] ?? null : null,
     venue: get('Venue'),
-    city: get('City'),
+    city,
+    metro: city && NCR_AREAS.has(city) ? NCR : city,
     category: get('Type') || 'Other',
     organiser: get('Organiser'),
     role: get('Genesis Role') || 'Partner',
@@ -107,10 +121,49 @@ const events = rows.map((r) => {
     participants: get('Participants'),
     prize: get('Prize Pool'),
     path: internal,
-    link: onSite || (link && DEAD_LINKS.some((d) => link.includes(d))) ? null : link,
+    link: onSite ? null : link,
     status: 'past',
   }
 })
+
+// Newest first; undated last; same day: higher sheet ID first (11 Apr 2026: GEN-0095 before GEN-0093).
+const refNo = (e) => +(/\d+/.exec(e.ref ?? '')?.[0] ?? 0)
+events.sort((a, b) => (b.iso ?? '').localeCompare(a.iso ?? '') || refNo(b) - refNo(a))
+
+// External links that are not the event's own page get dropped: dead sites, search-result pages, and any
+// URL two or more events share (a generic listing page). URLs compare without scheme, "www.", a trailing slash or a #fragment.
+const sameUrl = (u) => {
+  try {
+    const x = new URL(u)
+    return x.host.replace(/^www\./, '') + x.pathname.replace(/\/+$/, '') + x.search
+  } catch {
+    return u.trim()
+  }
+}
+// Search-result pages are not an event's page either (two sheet rows link to LinkedIn searches).
+const isSearchPage = (u) => {
+  try {
+    const x = new URL(u)
+    return /(^|\.)linkedin\.com$/.test(x.hostname) && x.pathname.startsWith('/search/')
+  } catch {
+    return false
+  }
+}
+const byUrl = {}
+events.forEach((e) => e.link && (byUrl[sameUrl(e.link)] ||= []).push(e))
+const dropped = []
+for (const list of Object.values(byUrl)) {
+  const why = DEAD_LINKS.some((d) => list[0].link.includes(d))
+    ? 'dead'
+    : isSearchPage(list[0].link)
+      ? 'search results, not an event page'
+      : list.length > 1
+        ? `shared by ${list.length} events`
+        : null
+  if (!why) continue
+  dropped.push(`${list[0].link} (${why}: ${list.map((e) => e.ref).join(', ')})`)
+  list.forEach((e) => (e.link = null))
+}
 
 const uniq = (list) => [...new Set(list.filter(Boolean))]
 const byCount = (key) => {
@@ -118,15 +171,32 @@ const byCount = (key) => {
   events.forEach((e) => e[key] && (n[e[key]] = (n[e[key]] || 0) + 1))
   return Object.keys(n).sort((a, b) => n[b] - n[a] || a.localeCompare(b))
 }
+/** In-person cities as the archive filter lists them (raw sheet names). */
+const cities = uniq(events.map((e) => e.city)).filter((c) => c !== 'Online').sort()
+/** The same places with the Delhi NCR areas as one metro: Delhi NCR first, then A to Z. */
+const metros = uniq(events.map((e) => e.metro)).filter((m) => m !== 'Online').sort((a, b) => (b === NCR) - (a === NCR) || a.localeCompare(b))
+const latest = events.find((e) => e.iso) // events are sorted newest first
 const out = {
   generated: `From data/Genesis_Event_Database.xlsx, sheet "${SHEET}". Do not edit by hand; run npm run events.`,
   events,
   categories: byCount('category'),
   roles: byCount('role'),
-  cities: uniq(events.map((e) => e.city)).filter((c) => c !== 'Online').sort(),
+  cities,
+  metros,
   years: uniq(events.map((e) => e.year)).sort().reverse(),
-  totals: { events: events.length, own: events.filter((e) => e.own).length, hackathons: events.filter((e) => e.category === 'Hackathon').length },
+  totals: {
+    events: events.length,
+    own: events.filter((e) => e.own).length,
+    hackathons: events.filter((e) => e.category === 'Hackathon').length,
+    cities: cities.length,
+    metros: metros.length,
+    otherCities: metros.filter((m) => m !== NCR).length,
+    latestIso: latest?.iso ?? null,
+    latestLabel: latest ? monthLabel(latest.iso) : null,
+  },
 }
-writeFileSync(OUT, JSON.stringify(out))
+writeFileSync(OUT, JSON.stringify(out, null, 2) + "\n")
+const t = out.totals
 const undated = events.filter((e) => !e.iso).map((e) => e.title)
-console.log(`events: ${events.length} · own: ${out.totals.own} · cities: ${out.cities.length} · years: ${out.years.join(', ')}${undated.length ? ` · undated: ${undated.join('; ')}` : ''}`)
+console.log(`events: ${t.events} · own: ${t.own} · hackathons: ${t.hackathons} · cities: ${t.cities} · metros: ${t.metros} (${NCR} + ${t.otherCities}) · latest: ${t.latestLabel} · years: ${out.years.join(', ')}${undated.length ? ` · undated: ${undated.join('; ')}` : ''}`)
+if (dropped.length) console.log(`links dropped: ${dropped.join('; ')}`)

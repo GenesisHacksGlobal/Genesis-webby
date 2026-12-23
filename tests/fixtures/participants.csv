@@ -1,0 +1,9 @@
+﻿Team Name,Participant Name,Role,Email,Phone
+Team One,Test Person 1,Lead,test1@example.com,+91 98765-43210
+Team One,"Person, Test 2",Member, TEST2@Example.com ,09123456780
+"Team ""Two""",TEST PERSON THREE,Member,test3@example.com,9000000003
+Team Two,Test Person 4,Member,,9000000004
+Team Two,Test Person 5,Member,test5@example.com,
+Team Three,Test Person 1,Lead,test1@example.com,9876543210
+Team Three,Test Person 6,Member,test6@example.com,9000000006
+Team Three,Test Person Six,Member,test6@example.com,+91 90000 00006

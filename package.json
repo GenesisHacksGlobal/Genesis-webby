@@ -5,12 +5,16 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
+    "build": "tsc -b && vite build && vite build --ssr src/entry-server.tsx --outDir .ssr",
     "preview": "vite preview",
     "typecheck": "tsc -b",
     "events": "node scripts/import-events.mjs",
+    "certificates": "node scripts/certificates.mjs",
     "prebuild": "node scripts/import-events.mjs",
-    "postbuild": "node scripts/prerender.mjs"
+    "postbuild": "node scripts/prerender.mjs",
+    "test:browsers": "playwright test",
+    "test:certificates": "node --test tests/certificates.test.mjs",
+    "test:forms": "node --test tests/submit-form.test.mjs"
   },
   "dependencies": {
     "@fontsource-variable/bricolage-grotesque": "^5.2.0",
@@ -26,6 +30,7 @@
     "three": "^0.185.1"
   },
   "devDependencies": {
+    "@playwright/test": "1.63.0",
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
     "@vitejs/plugin-react": "^5.0.0",

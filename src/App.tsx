@@ -11,8 +11,11 @@ import { SITE_URL } from './data/site'
 import { markCovered, markRevealed, nextPageMount } from './lib/transition'
 import { initScroll, scrollToY } from './lib/scroll'
 import { requestRefresh } from './lib/motion'
-import Home from './pages/home/Home'
 
+// Every page loads on demand, home included. The pre-rendered HTML is on screen while a page's
+// chunk loads, and scripts/prerender.mjs preloads that chunk, so there is no blank fallback on
+// first load. Keep this table in step with PAGES in scripts/prerender.mjs.
+const Home = lazy(() => import('./pages/home/Home'))
 const About = lazy(() => import('./pages/About'))
 const Values = lazy(() => import('./pages/Values'))
 const Team = lazy(() => import('./pages/Team'))

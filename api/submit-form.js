@@ -2,7 +2,8 @@
  * Form intake for every form on genesishacks.com.
  *
  * Order of work for each POST:
- *   1. Parse and validate (email format, lengths, known form types).
+ *   1. Parse and validate (email format, lengths, known form types, who a /contact message
+ *      is from, and the 18-or-older confirmation on the forms students fill in).
  *   2. Drop bots that fill the hidden honeypot field.
  *   3. Rate-limit by hashed IP (5 per 10 minutes, via Supabase).
  *   4. Upload a partner deck, if any, to the private "partner-decks" bucket.
@@ -27,6 +28,19 @@ const FORM_ALIASES = { partner_collaborate: "partner" };
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const HONEYPOT_KEY = "company_website_confirm";
+
+/** Who a /contact message is from. Keep the same as ROLES in src/components/forms/InquiryForm.tsx. */
+const COMPANY_ROLE = "Company / brand";
+const CONTACT_ROLES = new Set([COMPANY_ROLE, "Student or campus community", "Organiser of a hackathon", "Other"]);
+
+/**
+ * The forms students fill in must say the sender is 18 or older: under the DPDP Act a child's
+ * data needs verifiable consent from a parent or guardian, and these forms cannot take that.
+ * Companies are not asked: the partner form, and /contact as "Company / brand". The forms show
+ * the checkbox by the same rule.
+ */
+const needsAgeCheck = (formType, role, application) =>
+  formType === "partner" ? application === "event_partner" : !(formType === "contact" && role === COMPANY_ROLE);
 
 const LIMITS = {
   name: 200,
@@ -55,7 +69,7 @@ const RATE_MAX = 5;
 const SHEETS_TIMEOUT_MS = 6000;
 const MAX_BODY_BYTES = 4.5 * 1024 * 1024;
 
-/** Keys stored in their own columns, or never stored. */
+/** Keys stored in their own columns, written by processSubmission, or never stored. */
 const RESERVED_KEYS = new Set([
   "name",
   "fullName",
@@ -69,6 +83,7 @@ const RESERVED_KEYS = new Set([
   "formType",
   "submittedAt",
   "page",
+  "age_confirmed",
   HONEYPOT_KEY,
 ]);
 
@@ -239,7 +254,13 @@ function validate(input) {
   if (organization.length > LIMITS.organization) return { error: "field_too_long" };
   if (message.length > LIMITS.message) return { error: "message_too_long" };
 
-  return { formType, name, email, phone, organization, message };
+  // Other forms use `role` for free text (the organiser's role in their team), so only /contact is checked.
+  const role = typeof input.role === "string" ? input.role.trim() : "";
+  if (formType === "contact" && !CONTACT_ROLES.has(role)) return { error: "invalid_role" };
+  const ageConfirmed = needsAgeCheck(formType, role, input.application);
+  if (ageConfirmed && input.age_confirmed !== true) return { error: "age_not_confirmed" };
+
+  return { formType, name, email, phone, organization, message, ageConfirmed };
 }
 
 /* ─── Side channels ────────────────────────────────────────────── */
@@ -375,6 +396,8 @@ async function processSubmission(req, input) {
 
   fields.page = pathOnly(input.page || (req.headers && req.headers.referer));
   const extras = extraPayload(input);
+  // Kept in the payload JSON column, so it needs no new column in the table.
+  if (fields.ageConfirmed) extras.age_confirmed = true;
 
   let attachmentPath = null;
   if (deck && supabaseOn) {
@@ -459,6 +482,7 @@ async function handler(req, res) {
 }
 
 module.exports = handler;
+module.exports.CONTACT_ROLES = CONTACT_ROLES;
 module.exports.processSubmission = processSubmission;
 module.exports.readBody = readBody;
 module.exports.send = send;

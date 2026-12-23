@@ -4,27 +4,59 @@ import team from './team.json'
 import pune from './pune.json'
 import media from './media.json'
 
+/** Hackers Occupied Delhi, from site.json DELHI. */
+export type DelhiEvent = {
+  slug: string
+  path: string
+  name: string
+  edition: string
+  /** Start-of-sentence form, e.g. 'Late January 2027 (tentative)'. */
+  when: string
+  whenShort: string
+  month: string
+  /** Route stamp while the dates are unconfirmed, e.g. 'JAN ’27'. */
+  stamp: string
+  /** Day one as YYYY-MM-DD (IST); null until the dates are confirmed. */
+  startDate: string | null
+  datesConfirmed: boolean
+  /** Length of the event; also the length of the story clock (EVENT_HOURS). */
+  hours: number
+  /** Computed from hours: '24 hours'. */
+  format: string
+  where: string
+  venue: string
+  tracks: string[]
+  teams: number
+  teamSize: string
+  projectedRegistrations: string
+}
+
 export const BRAND = site.BRAND
 export const CONTACT = site.CONTACT
-export const DELHI = site.DELHI
-export const PUNE = site.PUNE
-export const STATS = site.STATS
-/**
- * Headline figures, rounded on purpose (team decision, Nov 2026). Exact counts stay out of
- * the copy; update these by hand when a new threshold is passed.
- */
-export const HEADLINE = {
-  participants: 20000,
-  participantsLabel: '20,000+',
-  registrations: 80000,
-  registrationsLabel: '80,000+',
-  /** Events of every format in the archive (105 as of Nov 2026, 56 of them hackathons). */
-  events: 100,
-  eventsLabel: '100+',
-  womenShareLabel: '35%',
+export const DELHI: DelhiEvent = { ...site.DELHI, format: `${site.DELHI.hours} hours` }
+
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+/** Two ISO timestamps → '22–23 August 2026', read from the dates as written (IST), so it is the same everywhere. */
+function dateRange(startIso: string, endIso: string): string {
+  const part = (iso: string) => {
+    const [y, m, d] = iso.slice(0, 10).split('-').map(Number)
+    return { y, m: MONTHS[m - 1], d }
+  }
+  const a = part(startIso)
+  const b = part(endIso)
+  if (a.y !== b.y) return `${a.d} ${a.m} ${a.y} – ${b.d} ${b.m} ${b.y}`
+  if (a.m !== b.m) return `${a.d} ${a.m} – ${b.d} ${b.m} ${b.y}`
+  return a.d === b.d ? `${a.d} ${a.m} ${a.y}` : `${a.d}–${b.d} ${a.m} ${a.y}`
+}
+
+/** Hackers Occupied Pune: links from site.json; dates and venue from pune.json (the recap's own data). */
+export const PUNE = {
+  ...site.PUNE,
+  when: dateRange(pune.details.startDate, pune.details.endDate),
+  where: pune.details.location,
+  shortWhere: pune.details.venueShort,
 }
 export const SOCIALS = site.SOCIALS
-export const PROOF_EVENTS = site.PROOF_EVENTS
 export const PARTNER_STEPS = site.PARTNER_STEPS
 export const SPONSOR_OUTCOMES = site.SPONSOR_OUTCOMES
 export const SITE_URL = site.SITE_URL
@@ -36,6 +68,111 @@ export const EVENT_CITIES: string[] = eventsData.cities
 export const EVENT_YEARS: string[] = eventsData.years
 export const EVENT_ROLES: string[] = eventsData.roles
 export const EVENT_TOTALS = eventsData.totals
+/** In-person places with the Delhi NCR areas counted as one metro: 'Delhi NCR' first, then A to Z. */
+export const METROS: string[] = eventsData.metros
+/** How many cities the site claims: metros, so Delhi NCR counts once (EVENT_CITIES lists raw sheet names). */
+export const CITY_COUNT = EVENT_TOTALS.metros
+export const CITIES_LABEL = `Delhi NCR and ${EVENT_TOTALS.otherCities} other cities`
+
+/** Floors n to a multiple of step: floorTo(21699, 10_000) = 20000. */
+export const floorTo = (n: number, step: number) => Math.floor(n / step) * step
+/** Floors n to a multiple of step and adds '+', in en-IN digits: atLeast(21699, 10_000) = '20,000+'. */
+export const atLeast = (n: number, step: number) => `${floorTo(n, step).toLocaleString('en-IN')}+`
+
+/**
+ * Headline figures. participants and women: attendance totals from the team's event records
+ * (site.json HEADLINE, as of asOf). registrations: a threshold the team has passed, also in
+ * site.json. events: the archive count from the events sheet, exact so it always matches the
+ * archive. Labels are computed from these; never type a figure twice.
+ */
+const H = site.HEADLINE
+export const HEADLINE = {
+  asOf: H.asOf,
+  participants: H.participants,
+  participantsLabel: atLeast(H.participants, 10_000),
+  /** The number participantsLabel shows, for count-up animations that must end on the label. */
+  participantsFloor: floorTo(H.participants, 10_000),
+  women: H.women,
+  womenShareLabel: `${Math.round((H.women / H.participants) * 100)}%`,
+  registrations: H.registrations,
+  registrationsLabel: atLeast(H.registrations, 10_000),
+  /** The number registrationsLabel shows, for count-up animations that must end on the label. */
+  registrationsFloor: floorTo(H.registrations, 10_000),
+  registrationsNote: 'Registrations at events we ran or partnered on',
+  events: EVENT_TOTALS.events,
+  eventsLabel: String(EVENT_TOTALS.events),
+}
+
+/** Throws at module load, so a renamed or missing sheet row fails the build instead of shipping a gap. */
+function must<T>(value: T | undefined, problem: string): T {
+  if (value === undefined) throw new Error(`src/data/site.ts: ${problem}`)
+  return value
+}
+const eventById = (id: string, what: string) =>
+  must(EVENTS.find((e) => e.id === id), `${what}: no event with id "${id}" in events.json. Was the sheet row renamed?`)
+
+const ROLE_LABELS: Record<string, string> = {
+  Organised: 'Organised by Genesis',
+  'Co-organised': 'Co-organised by Genesis',
+  Partner: 'Event Partner',
+}
+/** How the site names Genesis's role at an event. Other sheet roles read as they are. */
+export function roleLabel(role: string): string {
+  return ROLE_LABELS[role] ?? role
+}
+
+export type ProofPlate = {
+  id: string
+  /** site.json `short`, else the sheet title. */
+  name: string
+  /** Sheet venue, plus the city unless the venue already names it. */
+  venue: string
+  city: string | null
+  /** Sheet date string, e.g. '11–12 Apr 2026'. */
+  date: string | null
+  year: string | null
+  /** Sheet role, e.g. 'Partner'. */
+  role: string
+  /** roleLabel(role), e.g. 'Event Partner'. */
+  roleLabel: string
+  own: boolean
+  /** One figure from the sheet: the headcount, else the prize pool, else null. */
+  fact: string | null
+}
+
+/** Adds the city unless the venue already names it by its last word: 'Bennett University, Greater Noida', but 'IIT Delhi' (New Delhi). */
+const placeOf = (venue: string | null, city: string | null) =>
+  !venue ? (city ?? '') : !city || venue.includes(city.split(' ').pop()!) ? venue : `${venue}, ${city}`
+
+/** A bare headcount gets its noun ('52' → '52 participants'); a prize gets 'prize pool'. Never invents a figure. */
+function factOf(e: EventRow): string | null {
+  if (e.participants) return /^[\d,]+\+?$/.test(e.participants) ? `${e.participants} participants` : e.participants
+  if (e.prize) return /prize/i.test(e.prize) ? e.prize : `${e.prize} prize pool`
+  return null
+}
+
+const PROOF_REFS: Array<{ id: string; short?: string }> = site.PROOF_EVENTS
+/** Proof plates: the events site.json PROOF_EVENTS names, read from the events sheet by id. */
+export const PROOF_EVENTS: ProofPlate[] = PROOF_REFS.map(({ id, short }) => {
+  const e = eventById(id, 'PROOF_EVENTS')
+  return {
+    id,
+    name: short ?? e.title,
+    venue: placeOf(e.venue, e.city),
+    city: e.city,
+    date: e.date,
+    year: e.year,
+    role: e.role,
+    roleLabel: roleLabel(e.role),
+    own: e.own,
+    fact: factOf(e),
+  }
+})
+
+/** The newest dated archive event Genesis partnered on rather than ran (EVENTS is sorted newest first). */
+export const LATEST_PARTNER_EVENT: EventRow = must(EVENTS.find((e) => !e.own && e.iso), 'no dated partner event in events.json')
+/** Hackers Occupied Pune's row in the events sheet (participants, prize) for the Pune recap. */
+export const PUNE_EVENT: EventRow = eventById('hackers-occupied-pune', 'PUNE_EVENT')
 
 export const TEAM = team
 export const PUNE_DETAILS = pune.details
@@ -46,33 +183,63 @@ export type Activity = (typeof pune.schedule)[number]
 export const PUNE_SCHEDULE: Activity[] = pune.schedule
 
 export type Photo = (typeof media.gallery)[number]
+/** The curated gallery grid. routes.ts counts it for the menu note. */
 export const GALLERY: Photo[] = media.gallery
 export const PUNE_STORY: Photo[] = media.story
 export const GROUP_PHOTO: Photo = media.group
 
-export const photo = (file: string) => GALLERY.find((p) => p.file === file) as Photo
+/** Any photo by file name: the grid, plus media.json offGrid (near-duplicates of GROUP_PHOTO that pages may use but the grid leaves out). */
+export const photo = (file: string): Photo =>
+  must([...media.gallery, ...media.offGrid].find((p) => p.file === file), `photo: no "${file}" in media.json`)
 /** A photo's date without the event name, for pages that should not lead with Pune. */
 export const shotDate = (p: Photo) => p.meta.replace(/^Pune\s*·\s*/, '')
-/** The latest archive event that is not Hackers Occupied Pune. */
-export const LATEST_EVENT = EVENTS.find((e) => e.id !== 'hackers-occupied-pune' && e.iso)!
 
-export const DELHI_TRACKS = [
-  { name: 'AI', line: 'Models, agents and tools that do real work.' },
-  { name: 'Web3', line: 'Chains, wallets and on-chain apps people can use.' },
-  { name: 'FinTech', line: 'Payments, credit and money tools built for India.' },
-  { name: 'Agro', line: 'Tech for farms, supply chains and food.' },
-  { name: 'Healthcare', line: 'Care, diagnostics and access to health services.' },
-  { name: 'Cybersecurity', line: 'Defence, privacy and security tooling.' },
-]
+/** One line per Delhi track. The track list itself is DELHI.tracks (site.json); a track without a line fails the build. */
+const TRACK_LINES: Record<string, string> = {
+  AI: 'Models, agents and tools that do real work.',
+  Web3: 'Chains, wallets and on-chain apps people can use.',
+  FinTech: 'Payments, credit and money tools built for India.',
+  Agro: 'Tech for farms, supply chains and food.',
+  Healthcare: 'Care, diagnostics and access to health services.',
+  Cybersecurity: 'Defence, privacy and security tooling.',
+}
+export const DELHI_TRACKS = DELHI.tracks.map((name) => ({ name, line: must(TRACK_LINES[name], `DELHI_TRACKS: no line for the track "${name}"`) }))
 
+/**
+ * The story clock: the home page and the page-transition curtain narrate one hackathon weekend.
+ * Hour zero is Saturday 09:00 IST and the clock runs as long as the next event (DELHI.hours).
+ */
+export const EVENT_HOURS = DELHI.hours
+const pad2 = (n: number) => String(n).padStart(2, '0')
+/** Hour → 'T+06:00'. Fractions become minutes: clockStamp(23.5) = 'T+23:30'. */
+export function clockStamp(hour: number): string {
+  const m = Math.round(Math.abs(hour) * 60)
+  return `T${hour < 0 ? '−' : '+'}${pad2(Math.floor(m / 60))}:${pad2(m % 60)}`
+}
+const WEEK = ['Sat', 'Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri']
+/** Hour → 24-hour wall time from Sat 09:00: wallTime(6) = 'Sat 15:00', wallTime(18) = 'Sun 03:00'. */
+export function wallTime(hour: number): string {
+  const m = 9 * 60 + Math.round(hour * 60)
+  const day = Math.floor(m / 1440)
+  const t = m - day * 1440
+  return `${WEEK[((day % 7) + 7) % 7]} ${pad2(Math.floor(t / 60))}:${pad2(t % 60)}`
+}
+/** Hour → 'T+06:00 · Sat 15:00'. */
+export function clockLabel(hour: number): string {
+  return `${clockStamp(hour)} · ${wallTime(hour)}`
+}
+
+/** The sponsor's timeline for the next event ("Know the hour you meet them"), on the story clock. */
 export const CALL_SHEET = [
   { hour: 0, moment: 'Kickoff', outcome: 'Reach', line: 'Your brand opens the weekend.' },
   { hour: 2, moment: 'Workshop', outcome: 'Adoption', line: 'Teach your SDK while ideas form.' },
-  { hour: 10, moment: 'Office hours', outcome: 'Adoption', line: 'Unblock teams on your stack.' },
-  { hour: 18, moment: 'Night shift', outcome: 'Reach', line: 'Show up at 3 a.m. They remember.' },
-  { hour: 32, moment: 'Judging', outcome: 'Talent', line: 'See who builds under pressure.' },
-  { hour: 36, moment: 'Shortlist', outcome: 'Talent', line: 'Leave with names, not CVs.' },
+  { hour: 8, moment: 'Office hours', outcome: 'Adoption', line: 'Unblock teams on your stack.' },
+  { hour: 18, moment: 'Night shift', outcome: 'Reach', line: 'Teams are still building at 3 a.m. Sponsors who show up then have the room to themselves.' },
+  { hour: 22, moment: 'Judging', outcome: 'Talent', line: 'See who builds under pressure.' },
+  { hour: EVENT_HOURS, moment: 'Shortlist', outcome: 'Talent', line: 'Leave with a shortlist of builders you watched work.' },
 ]
+for (const c of CALL_SHEET)
+  if (!(c.hour >= 0 && c.hour <= EVENT_HOURS)) throw new Error(`src/data/site.ts: CALL_SHEET "${c.moment}" at hour ${c.hour} is off the ${EVENT_HOURS}-hour clock`)
 
 export const CAREER_AREAS = [
   {
@@ -107,8 +274,9 @@ export const CAREER_AREAS = [
   },
 ]
 
-/** Days until the (tentative) Delhi start date, counted in IST. */
-export function daysToDelhi(now = new Date()) {
+/** Days until the Delhi start date, counted in IST; null while DELHI.startDate is null. */
+export function daysToDelhi(now = new Date()): number | null {
+  if (!DELHI.startDate) return null
   const start = new Date(`${DELHI.startDate}T09:00:00+05:30`).getTime()
   return Math.max(0, Math.ceil((start - now.getTime()) / 86_400_000))
 }

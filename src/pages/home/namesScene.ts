@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { pixelRatio, releaseContext } from './stage'
 
 /**
  * "Look closer": a photograph of a Genesis room printed as a line-printer engraving in which every
@@ -318,7 +319,7 @@ export async function namesScene(canvas: HTMLCanvasElement, photoSrc: string, en
   const resize = () => {
     W = canvas.clientWidth || window.innerWidth
     H = canvas.clientHeight || window.innerHeight
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2))
+    renderer.setPixelRatio(pixelRatio())
     renderer.setSize(W, H, false)
   }
   resize()
@@ -408,6 +409,7 @@ export async function namesScene(canvas: HTMLCanvasElement, photoSrc: string, en
       A.tex.dispose()
       photo.dispose()
       renderer.dispose()
+      releaseContext(canvas, renderer.getContext())
     },
   }
 }

@@ -33,6 +33,7 @@ Every output must satisfy **all four**:
 
 3. **Visual Memorability**
    At least one element the user will remember 24 hours later.
+   Cap it: one memorable device per page, at most three on the home page. Everything else stays plain.
 
 4. **Cohesive Restraint**
    No random decoration. Every flourish must serve the aesthetic thesis.

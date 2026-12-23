@@ -1,13 +1,13 @@
 import type { FormEvent } from 'react'
-import { Field, Choices, Honeypot, PrivacyNote, FormAlert, FormDone } from '../ui/Form'
+import { Field, Choices, AgeCheck, Honeypot, PrivacyNote, FormAlert, FormDone } from '../ui/Form'
 import { Button } from '../ui/Button'
-import { useForm, submitForm, checkEmail, checkPhone, compact, focusFirstInvalid } from '../../lib/forms'
+import { useForm, submitForm, checkEmail, checkPhone, checkAge, compact, focusFirstInvalid } from '../../lib/forms'
 import { DELHI } from '../../data/site'
 
 const TEAM = ['Yes, full team', 'Partly', 'Looking for one']
 
 export function DelhiForm() {
-  const f = useForm({ name: '', email: '', organization: '', phone: '', city: '', tracks: [] as string[], team: '', honey: '' })
+  const f = useForm({ name: '', email: '', organization: '', phone: '', city: '', tracks: [] as string[], team: '', age: false, honey: '' })
   const v = f.values
 
   const onSubmit = async (e: FormEvent) => {
@@ -17,6 +17,7 @@ export function DelhiForm() {
       email: checkEmail(v.email, { empty: 'Add an email we can write to when registration opens.' }),
       organization: !v.organization.trim() && 'Add your college or organisation.',
       phone: checkPhone(v.phone),
+      age: checkAge(v.age),
     })
     f.setErrors(errs)
     if (Object.keys(errs).length) {
@@ -34,6 +35,7 @@ export function DelhiForm() {
       tracks: v.tracks,
       team: v.team,
       message: `College or organisation: ${v.organization}\nCity: ${v.city}\nTracks: ${v.tracks.join(', ')}\nTeam: ${v.team}`,
+      age_confirmed: v.age,
       company_website_confirm: v.honey,
     })
     if (r.ok) f.setStatus('success')
@@ -54,7 +56,7 @@ export function DelhiForm() {
   return (
     <form className="form" onSubmit={onSubmit} noValidate aria-label="Register interest">
       <p className="alert alert--ok">
-        Registration is not open yet. Leave your details and we will email you when it opens. The event is planned for {DELHI.when}, {DELHI.where}.
+        Registration is not open yet. Leave your details and we will email you when it opens. When and where: {DELHI.when}, {DELHI.where}.
       </p>
       <div className="form__grid">
         <Field label="Full name" name="name" required value={v.name} onChange={(x) => f.set('name', x)} error={f.errors.name} autoComplete="name" disabled={busy} />
@@ -64,7 +66,8 @@ export function DelhiForm() {
         <Field className="full" label="City" name="city" value={v.city} onChange={(x) => f.set('city', x)} autoComplete="address-level2" disabled={busy} />
       </div>
       <Choices legend="Tracks you are interested in" help="Pick any. You can change your mind later." name="tracks" options={DELHI.tracks} value={v.tracks} onToggle={(x) => f.toggle('tracks', x)} />
-      <Choices legend="Do you have a team? Teams are 3 to 5 people." name="team" type="radio" options={TEAM} value={v.team} onToggle={(x) => f.set('team', x)} />
+      <Choices legend={`Do you have a team? Teams are ${DELHI.teamSize} people.`} name="team" type="radio" options={TEAM} value={v.team} onToggle={(x) => f.set('team', x)} />
+      <AgeCheck checked={v.age} onChange={(x) => f.set('age', x)} error={f.errors.age} disabled={busy} />
       <Honeypot value={v.honey} onChange={(x) => f.set('honey', x)} />
       <FormAlert message={f.alert} errors={f.errors} />
       <div className="form__foot">
