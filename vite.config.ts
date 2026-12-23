@@ -48,6 +48,20 @@ export default defineConfig(({ isSsrBuild }) => ({
     manifest: !isSsrBuild,
     // The server bundle only renders HTML; it needs no copy of public/.
     copyPublicDir: !isSsrBuild,
+    // Libraries change far less often than the site, so returning visitors keep them cached across
+    // deploys, and a browser fetches the pieces in parallel. Server build: one file, no splitting.
+    rolldownOptions: isSsrBuild
+      ? {}
+      : {
+          output: {
+            codeSplitting: {
+              groups: [
+                { name: 'react', test: /node_modules[\\/](react|react-dom|react-router|react-router-dom|scheduler)[\\/]/ },
+                { name: 'motion', test: /node_modules[\\/](gsap|lenis)[\\/]/ },
+              ],
+            },
+          },
+        },
   },
   ssr: {
     // gsap ships ES modules in a package without "type": "module", so Node cannot load it (or its

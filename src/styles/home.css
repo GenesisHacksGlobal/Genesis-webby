@@ -234,8 +234,17 @@
 }
 
 
-/* Lite homepage (phones, reduced motion): no 3D in the hero, plates develop with a tap. */
+/* Lite homepage (phones, reduced motion, light computers): no 3D in the hero, plates develop with a tap. */
 .hero--lite .hero__field { display: none; }
+/* Wide screens get a still of the 3D mark in the same place (decorative; phones never fetch it). */
+@media (min-width: 861px) {
+  .hero--lite::after {
+    content: ''; position: absolute; z-index: 0; pointer-events: none; right: 1.5%; top: 50%; translate: 0 -50%;
+    width: min(39vw, 88vh); aspect-ratio: 1100 / 709; background: url('/images/hero-mark.webp') center / contain no-repeat;
+    animation: hero-mark 0.6s var(--ease-out) both;
+  }
+  @keyframes hero-mark { from { opacity: 0; } }
+}
 .npanel { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 
 /* ---- Sponsors strip, right under the hero: one quiet line of names on ink (names only, no logos) ---- */
